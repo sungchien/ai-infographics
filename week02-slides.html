@@ -1,0 +1,2124 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>第 2 週｜視覺編碼與長條圖 — AI Agent 資訊圖表方法學</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ec; --panel:#fffdf8; --ink:#1c2430; --muted:#5b6572; --line:#ddd6c7;
+  --indigo:#274690; --indigo-soft:#e3e9f6; --verm:#c33c2a; --verm-soft:#f9e6e1;
+  --gold:#b07d2b; --gold-soft:#f4ead4; --teal:#1e6f63; --teal-soft:#dff0ec;
+  --shadow:0 18px 50px rgba(28,36,48,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12161d; --panel:#1a2029; --ink:#ece7db; --muted:#a7b0bc; --line:#333c49;
+    --indigo:#8fb0ec; --indigo-soft:#232f47; --verm:#ef8a76; --verm-soft:#3d2620;
+    --gold:#dcb26a; --gold-soft:#38301e; --teal:#6fc7b8; --teal-soft:#1d332f;
+    --shadow:0 18px 50px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;min-height:2.25rem}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.3;margin:0}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--indigo-soft);padding:.05em .4em;border-radius:.3em;font-size:.92em}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+  padding:.55rem 1rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line)}
+.topbar .course{font-weight:700;font-size:.92rem;letter-spacing:.02em}
+.topbar .course span{color:var(--verm)}
+.mode-switch{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.mode-switch button{padding:.35rem 1.1rem;font-weight:700;font-size:.92rem;color:var(--muted)}
+.mode-switch button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){.mode-switch button[aria-pressed="true"]{color:#12161d}}
+.tool-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.35rem .95rem;font-weight:700;font-size:.9rem}
+.tool-btn[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold)}
+
+/* ---------- deck ---------- */
+.deck-wrap{max-width:1120px;margin:0 auto;padding:1rem 1rem .5rem}
+.viewport{overflow:hidden;border-radius:1.1rem;box-shadow:var(--shadow);border:1px solid var(--line);background:var(--panel)}
+.track{display:block}
+.slide{display:none;min-height:min(72vh,640px);padding:clamp(1.4rem,4.5vw,3.2rem);flex-direction:column;position:relative}
+.slide.active{display:flex;animation:slideIn .45s cubic-bezier(.22,.8,.24,1)}
+@keyframes slideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.slide.active{animation:none}}
+.slide .kicker{display:flex;align-items:center;gap:.4rem .7rem;flex-wrap:wrap;font-size:.85rem;font-weight:700;letter-spacing:.14em;color:var(--verm)}
+.slide .kicker::after{content:"";flex:1;min-width:2rem;height:1px;background:var(--line)}
+.slide .kicker .time{letter-spacing:0;color:var(--muted);font-weight:500}
+.slide h2{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:900;margin:.7rem 0 1.1rem}
+.slide .lead{font-size:clamp(1.02rem,2.2vw,1.22rem);max-width:44em}
+.slide ul{margin:.4rem 0;padding-left:1.25em;font-size:clamp(.98rem,2vw,1.12rem)}
+.slide li{margin:.45em 0}
+.slide li::marker{color:var(--verm)}
+.big-num{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--verm)}
+
+/* cover */
+.cover{justify-content:center;background:
+  radial-gradient(560px 380px at 88% 8%,var(--indigo-soft),transparent 65%),
+  radial-gradient(480px 340px at 4% 96%,var(--verm-soft),transparent 65%),var(--panel)}
+.cover .week{font-size:clamp(4.5rem,14vw,8.5rem);font-family:"Noto Serif TC",serif;font-weight:900;line-height:1;color:var(--indigo)}
+.cover .week small{font-size:.32em;color:var(--verm);vertical-align:.9em;letter-spacing:.2em}
+.cover h1{font-size:clamp(1.9rem,5.4vw,3.4rem);font-weight:900;margin:.6rem 0 .4rem}
+.cover .sub{font-size:clamp(1.05rem,2.4vw,1.3rem);color:var(--muted);max-width:36em}
+.cover .meta{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.6rem}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.3rem .9rem;font-size:.9rem;font-weight:500}
+
+/* grids & cards */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.6rem}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:.6rem}
+@media (max-width:760px){.cols,.cols3{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:.9rem;padding:1.05rem 1.15rem;background:var(--panel)}
+.card h3{font-size:1.12rem;margin-bottom:.35rem}
+.card p{margin:.25rem 0;color:var(--muted);font-size:.97rem}
+.card .tag{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;padding:.12rem .6rem;border-radius:999px;margin-bottom:.5rem}
+.tag.i{background:var(--indigo-soft);color:var(--indigo)} .tag.v{background:var(--verm-soft);color:var(--verm)}
+.tag.g{background:var(--gold-soft);color:var(--gold)} .tag.t{background:var(--teal-soft);color:var(--teal)}
+.not-row{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.1rem}
+.not-row .item{flex:1 1 150px;border-top:3px solid var(--indigo);padding-top:.5rem}
+.not-row .item b{display:block;font-size:1.05rem}
+.not-row .item span{color:var(--muted);font-size:.92rem}
+
+/* agenda timeline */
+.agenda{display:flex;flex-direction:column;gap:.45rem;margin:.4rem 0 1rem}
+.agenda .row{display:grid;grid-template-columns:8.5em 1fr;gap:1rem;align-items:baseline;
+  border:1px solid var(--line);border-radius:.8rem;padding:.55rem 1rem;background:var(--panel)}
+.agenda .t{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--verm);font-size:.92rem;white-space:nowrap}
+.agenda .d b{margin-right:.6em}
+.agenda .d span{color:var(--muted);font-size:.95rem}
+@media (max-width:560px){.agenda .row{grid-template-columns:1fr;gap:.1rem}}
+
+/* tabs & segmented */
+.tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin:.3rem 0 1rem}
+.tabs button{border:1.5px solid var(--indigo);color:var(--indigo);border-radius:999px;padding:.4rem 1.05rem;font-weight:900;font-family:"Noto Serif TC",serif}
+.tabs button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){.tabs button[aria-pressed="true"]{color:#12161d}}
+.ctl-row{display:flex;gap:.6rem 1.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.ctl{display:flex;align-items:center;gap:.45rem;font-size:.9rem;font-weight:700;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{padding:.3rem .85rem;font-weight:700;font-size:.88rem;color:var(--muted);min-height:2.25rem}
+.seg button[aria-pressed="true"]{background:var(--verm);color:#fff}
+
+/* generic detail panel */
+.chart-detail{border:1px solid var(--line);border-radius:.9rem;padding:.95rem 1.2rem;background:var(--panel);min-height:6.2rem}
+.chart-detail h3{font-size:1.18rem}
+.chart-detail p{margin:.3rem 0;color:var(--muted)}
+.chart-detail .take{color:var(--verm);font-weight:700}
+.src{font-size:.85rem;color:var(--muted);margin-top:.7rem}
+.src a{color:var(--indigo)}
+
+/* encoding demo */
+.enc-stage{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);
+  padding:1.2rem 1.2rem .9rem;margin-bottom:.9rem;min-height:11rem}
+.enc-row{display:grid;grid-template-columns:3.2em 1fr 3.4em;align-items:center;gap:.8rem;padding:.45rem 0}
+.enc-row .lab{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.1rem}
+.enc-row .val{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;text-align:right}
+.enc-track{position:relative;height:2rem}
+.enc-axis{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line)}
+.enc-dot{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--indigo);
+  transform:translate(-50%,-50%);border:3px solid var(--panel);box-shadow:0 0 0 1.5px var(--indigo)}
+.enc-bar{position:absolute;left:0;top:50%;height:18px;transform:translateY(-50%);background:var(--indigo);border-radius:4px}
+.enc-circ{position:absolute;left:8px;top:50%;transform:translateY(-50%);border-radius:50%;background:var(--indigo)}
+.enc-swatch{position:absolute;left:0;top:50%;transform:translateY(-50%);width:64px;height:28px;border-radius:6px;background:var(--indigo)}
+.enc-pies{display:flex;gap:1.6rem;flex-wrap:wrap;justify-content:center;padding:.4rem 0}
+.enc-pie{text-align:center}
+.enc-pie .lab{font-family:"Noto Serif TC",serif;font-weight:900}
+.enc-pie svg{display:block;margin:0 auto .2rem}
+.enc-q{text-align:center;color:var(--muted);font-size:.95rem;margin:.5rem 0 0}
+.enc-q b{color:var(--verm)}
+
+/* encoding game */
+.game-lead{margin:.1rem 0 .8rem}
+.game-head{display:flex;align-items:center;gap:.7rem 1.1rem;flex-wrap:wrap;margin-bottom:.7rem}
+.round-dots{display:flex;gap:.4rem;align-items:center}
+.round-dots span{width:1.7rem;height:1.7rem;border-radius:50%;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-weight:900;font-size:.85rem;color:var(--muted);background:var(--panel)}
+.round-dots span.on{border-color:var(--verm);background:var(--verm);color:#fff}
+.round-dots span.done{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+.game-score{font-weight:900}
+.game-score b{font-family:"Noto Serif TC",serif;font-size:1.35rem;color:var(--verm)}
+.game-head .ghost-btn{margin-left:auto}
+.ghost-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+  padding:.35rem 1rem;font-weight:700;font-size:.9rem}
+.primary-btn{background:var(--verm);color:#fff;border-radius:999px;padding:.55rem 1.6rem;
+  font-weight:900;font-size:1.02rem}
+.primary-btn:disabled{opacity:.35;cursor:default}
+.game-stage{min-height:0;margin-bottom:.8rem}
+.g-items{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;align-items:end}
+.g-item{text-align:center;min-width:0}
+.g-item .g-lab{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.25rem;margin-top:.35rem}
+.g-val{min-height:1.5em;font-weight:900;color:var(--verm);font-variant-numeric:tabular-nums}
+.g-pie{width:min(150px,27vw);height:auto;display:block;margin:0 auto}
+.g-swatch{width:min(160px,27vw);height:104px;border-radius:.8rem;background:var(--indigo);margin:0 auto}
+.g-gradient{height:16px;border-radius:99px;border:1px solid var(--line);margin:.9rem auto 0;max-width:560px;
+  background:linear-gradient(to right,transparent,var(--indigo))}
+.g-grad-lab{display:flex;justify-content:space-between;max-width:560px;margin:.2rem auto 0;
+  color:var(--muted);font-size:.85rem;font-weight:700}
+.g-area-wrap{--area-max:158px;position:relative;height:calc(var(--area-max) + 6px)}
+.g-area-ref{position:absolute;left:50%;bottom:3px;width:var(--area-max);height:var(--area-max);
+  transform:translateX(-50%);border:2px dashed var(--line);border-radius:50%}
+.g-area-fill{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+  border-radius:50%;background:var(--indigo)}
+.g-ref-note{text-align:center;color:var(--muted);font-size:.88rem;margin:.6rem 0 0}
+@media (max-width:560px){
+  .g-area-wrap{--area-max:104px}
+  .g-swatch{height:80px}
+}
+.g-rows{display:flex;flex-direction:column;gap:.35rem}
+.g-row{display:grid;grid-template-columns:2.2em 1fr 3.6em;align-items:center;gap:.8rem}
+.g-row .g-lab{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.2rem}
+.g-row .g-val{text-align:right}
+.g-track{position:relative;height:2.1rem}
+.g-track .g-bar-bg{position:absolute;left:0;right:0;top:50%;height:20px;transform:translateY(-50%);
+  background:var(--indigo-soft);border-radius:5px}
+.g-track .g-bar{position:absolute;left:0;top:50%;height:20px;transform:translateY(-50%);
+  background:var(--indigo);border-radius:5px}
+.g-track .g-axis{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line)}
+.g-track .g-tick{position:absolute;top:50%;width:2px;height:12px;background:var(--muted);
+  transform:translate(-50%,-50%)}
+.g-track .g-dot{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;
+  background:var(--indigo);transform:translate(-50%,-50%);
+  border:3px solid var(--panel);box-shadow:0 0 0 1.5px var(--indigo)}
+.g-axis-lab{display:grid;grid-template-columns:2.2em 1fr 3.6em;gap:.8rem;color:var(--muted);
+  font-size:.85rem;font-weight:700}
+.g-axis-lab .scale{position:relative;height:1.3em}
+.g-axis-lab .scale span{position:absolute;transform:translateX(-50%)}
+.game-q{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);padding:1rem 1.2rem}
+.stepper{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.7rem}
+.stepper span{border:1px solid var(--line);border-radius:999px;padding:.18rem .85rem;
+  font-size:.88rem;font-weight:700;color:var(--muted)}
+.stepper span.on{background:var(--verm);border-color:var(--verm);color:#fff}
+.stepper span.done{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.game-q h3{font-size:1.25rem;margin-bottom:.3rem}
+.game-q p{margin:.3rem 0;color:var(--muted)}
+.game-q p b{color:var(--ink)}
+.rank-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:.7rem 0}
+.rank-btns button{border:2px solid var(--indigo);border-radius:.9rem;padding:.7rem 0;
+  font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.7rem;color:var(--indigo);background:var(--panel)}
+.rank-btns button small{display:block;font-family:"Noto Sans TC",sans-serif;font-size:.82rem;
+  font-weight:700;color:var(--muted);min-height:1.4em}
+.rank-btns button.picked{opacity:.4;border-color:var(--line);color:var(--muted)}
+.order-line{min-height:1.7em;font-weight:700}
+.order-line b{color:var(--verm)}
+.game-actions{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-top:.7rem}
+.ratio-line{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;margin:.4rem 0}
+.ratio-line input[type=range]{flex:1 1 220px}
+.big-readout{font-family:"Noto Serif TC",serif;font-weight:900;font-size:2rem;color:var(--verm);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.slider-row{display:grid;grid-template-columns:2.2em 1fr 4.2em;align-items:center;gap:.8rem;padding:.25rem 0}
+.slider-row .g-lab{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.15rem}
+.slider-row .s-val{font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+.game-q input[type=range]{width:100%;accent-color:var(--verm);height:2.2rem;cursor:pointer}
+.score-chips{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.score-chips span{border:1px solid var(--line);border-radius:999px;padding:.25rem .9rem;font-weight:700;font-size:.92rem}
+.score-chips b{color:var(--verm)}
+.reveal-tbl{width:100%;border-collapse:collapse;margin:.5rem 0;font-variant-numeric:tabular-nums}
+.reveal-tbl th,.reveal-tbl td{border-bottom:1px solid var(--line);padding:.35rem .6rem;text-align:right}
+.reveal-tbl th:first-child,.reveal-tbl td:first-child{text-align:left;font-family:"Noto Serif TC",serif;font-weight:900}
+.reveal-tbl .true{font-weight:900;color:var(--verm)}
+.game-lesson{color:var(--verm);font-weight:700}
+.sum-head{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+.sum-head .total{font-family:"Noto Serif TC",serif;font-weight:900;font-size:2.6rem;color:var(--verm);line-height:1}
+.sum-head .grade{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.3rem}
+.sum-row{display:grid;grid-template-columns:6.5em 1fr 9em;align-items:center;gap:.8rem;padding:.35rem 0}
+@media (max-width:560px){.sum-row{grid-template-columns:5.2em 1fr 7.2em;gap:.45rem;font-size:.9rem}}
+.sum-row .s-name{font-weight:900}
+.sum-row .s-track{display:block;height:16px;border-radius:99px;background:var(--indigo-soft);overflow:hidden}
+.sum-row .s-fill{display:block;height:100%;border-radius:99px;background:var(--indigo)}
+.sum-row .s-meta{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.92rem;text-align:right}
+.sum-row .s-meta b{color:var(--ink)}
+
+/* accuracy ladder */
+.ladder{display:flex;flex-direction:column;gap:.45rem;margin:.3rem 0 1rem}
+.ladder button{display:grid;grid-template-columns:2.2em 9em 1fr auto;gap:.8rem;align-items:center;text-align:left;
+  border:1px solid var(--line);border-radius:.8rem;padding:.55rem 1rem;background:var(--panel);width:100%}
+@media (max-width:560px){.ladder button{grid-template-columns:2em 1fr auto}.ladder .ex{display:none}}
+.ladder .rank{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.3rem;color:var(--verm)}
+.ladder .name{font-weight:900;font-size:1.05rem}
+.ladder .ex{color:var(--muted);font-size:.93rem}
+.ladder .acc{font-weight:700;font-size:.88rem;white-space:nowrap}
+.ladder button[aria-pressed="true"]{border-color:var(--verm);box-shadow:inset 0 0 0 1px var(--verm);background:var(--verm-soft)}
+
+/* sorted bar chart (real data) */
+.bars{display:flex;flex-direction:column;gap:.4rem;margin:.2rem 0 .9rem}
+.bar-row{display:grid;grid-template-columns:7.2em 1fr 8.6em;align-items:center;gap:.8rem;width:100%;
+  text-align:left;border:1px solid var(--line);border-radius:.8rem;padding:.5rem .9rem;background:var(--panel)}
+@media (max-width:560px){.bar-row{grid-template-columns:6.9em 1fr 6.5em;gap:.4rem;padding:.45rem .55rem}
+  .bar-row .bl{font-size:.9rem}.bar-row .bv{font-size:.86rem}}
+.bar-row .bl{font-weight:700;font-size:.98rem;white-space:nowrap}
+.bar-row .bl .rk{color:var(--verm);font-family:"Noto Serif TC",serif;font-weight:900;margin-right:.35em}
+.bar-track{display:block;height:16px;border-radius:99px;background:var(--indigo-soft);overflow:hidden}
+.bar-fill{display:block;height:100%;border-radius:99px;background:var(--indigo);
+  transition:width .7s cubic-bezier(.22,.8,.24,1)}
+.bar-fill.hl{background:var(--verm)} .bar-fill.dim{background:var(--gold)}
+.bar-row .bv{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap;font-size:.95rem}
+.bar-row[aria-pressed="true"]{border-color:var(--verm);box-shadow:inset 0 0 0 1px var(--verm)}
+@media (prefers-reduced-motion: reduce){.bar-fill{transition:none}}
+.axis-note{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin:-.4rem 0 .8rem}
+
+/* pie vs bar */
+.pie-wrap{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:1.4rem;align-items:center;margin-bottom:1rem}
+@media (max-width:700px){.pie-wrap{grid-template-columns:1fr;justify-items:center}}
+.pie-wrap svg{width:min(320px,80vw);height:auto}
+.legend{display:flex;flex-direction:column;gap:.35rem;font-size:.97rem}
+.legend .li{display:flex;align-items:center;gap:.55rem}
+.legend .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.legend .li b{margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* dumbbell / slope / lollipop */
+.viz{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);padding:1rem 1.1rem .7rem;margin-bottom:.9rem}
+.db-row{display:grid;grid-template-columns:7.2em 1fr 9.5em;align-items:center;gap:.8rem;padding:.32rem 0}
+@media (max-width:560px){.db-row{grid-template-columns:6.2em 1fr 6.6em;gap:.45rem}
+  .db-row .bl{font-size:.9rem}.db-row .bv{font-size:.82rem}}
+.db-row .bl{font-weight:700;white-space:nowrap;font-size:.97rem}
+.db-track{position:relative;height:1.5rem}
+.db-line{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:var(--line);border-radius:2px}
+.db-dot{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;transform:translate(-50%,-50%);
+  border:2.5px solid var(--panel)}
+.db-dot.y23{background:var(--gold);box-shadow:0 0 0 1.5px var(--gold)}
+.db-dot.y24{background:var(--verm);box-shadow:0 0 0 1.5px var(--verm)}
+.db-row .bv{font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted);white-space:nowrap}
+.db-row .bv b{color:var(--ink)}
+.viz-legend{display:flex;gap:1.2rem;flex-wrap:wrap;color:var(--muted);font-size:.88rem;margin-top:.5rem}
+.viz-legend .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:.35rem;vertical-align:-1px}
+.slope-svg{width:100%;max-width:760px;margin:0 auto;height:auto;display:block}
+.slope-svg text{font-family:"Noto Sans TC",sans-serif}
+/* dumbbell + slope side by side (grouped-bars alternative) */
+.alt-duo{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.alt-duo .viz{margin-bottom:0}
+.alt-cap{margin:0 0 .55rem;font-weight:900;font-family:"Noto Serif TC",serif;font-size:1.05rem}
+.alt-cap span{color:var(--verm)}
+.alt-duo .db-row{grid-template-columns:6.4em 1fr 7.9em;gap:.45rem}
+.alt-duo .db-row .bl{font-size:.92rem}
+.alt-duo .db-row .bv{font-size:.82rem}
+@media (max-width:760px){.alt-duo{grid-template-columns:1fr}}
+@media (max-width:560px){.alt-duo .db-row{grid-template-columns:1fr auto;row-gap:.05rem;padding:.28rem 0}
+  .alt-duo .db-row .bl{font-size:.92rem}
+  .alt-duo .db-row .bv{font-size:.85rem;text-align:right}
+  .alt-duo .db-track{grid-column:1/-1;grid-row:2;height:1.15rem}}
+
+/* misuse demos */
+.misuse-stage{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);
+  padding:1.1rem 1.2rem .9rem;margin-bottom:.9rem;min-height:12rem}
+.vbars{display:flex;align-items:flex-end;gap:3.2rem;justify-content:center;height:190px;
+  border-bottom:2px solid var(--line);margin:0 auto;max-width:460px;padding-top:.5rem}
+.vbar{width:92px;border-radius:6px 6px 0 0;background:var(--indigo);position:relative;
+  transition:height .6s cubic-bezier(.22,.8,.24,1)}
+.vbar.b{background:var(--verm)}
+.vbar .vv{position:absolute;top:-1.7em;left:50%;transform:translateX(-50%);font-weight:900;
+  font-family:"Noto Serif TC",serif;white-space:nowrap}
+.vlabels{display:flex;gap:3.2rem;justify-content:center;max-width:460px;margin:.45rem auto 0}
+.vlabels span{width:92px;text-align:center;font-weight:700;font-size:.93rem}
+@media (prefers-reduced-motion: reduce){.vbar{transition:none}}
+
+/* three questions mini bars */
+.mini{margin-top:.95rem;display:flex;flex-direction:column;gap:.45rem}
+.mini-row{display:grid;grid-template-columns:7.3em 1fr 3.7em;gap:.55rem;align-items:center;font-size:.88rem}
+.mini-row .ml{font-weight:700;white-space:nowrap}
+.mini-row .ml .rk{color:var(--verm);font-family:"Noto Serif TC",serif;font-weight:900;margin-right:.35em}
+.mini-track{display:block;height:12px;border-radius:99px;background:var(--indigo-soft);overflow:hidden}
+.mini-fill{display:block;height:100%;border-radius:99px;background:var(--indigo)}
+.mini-fill.hl{background:var(--verm)} .mini-fill.dim{background:var(--gold)}
+.mini-row .mv{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap}
+.mini-gap{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.45rem;color:var(--verm);line-height:1.25}
+.mini-cap{color:var(--muted);font-size:.88rem;margin-top:.6rem}
+
+/* vertical vs horizontal orientation demo */
+.orient-chart{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);
+  padding:1rem 1.2rem .8rem;margin-bottom:.9rem;overflow:hidden}
+.orient-cap{margin:0 0 .4rem;color:var(--muted);font-weight:700;font-size:.92rem}
+.orient-cap b{color:var(--verm)}
+.ov-plot{display:flex;align-items:flex-end;gap:.6rem;height:222px;
+  border-bottom:2px solid var(--line);padding:0 .4rem}
+.ov-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end}
+.ov-val{font-weight:900;font-family:"Noto Serif TC",serif;font-size:.95rem;
+  font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:.3rem}
+.ov-bar{width:min(88px,76%);border-radius:6px 6px 0 0;background:var(--indigo)}
+.ov-bar.hl{background:var(--verm)}
+.ov-plot.many .ov-bar{width:min(58px,74%)}
+.ov-plot.many .ov-val{font-size:.82rem}
+.ov-labels{display:flex;gap:.6rem;padding:.5rem .4rem 0}
+.ov-labels span{flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap}
+.ov-labels.slant{height:5.6rem;padding-top:0}
+.ov-labels.slant span{position:relative}
+.ov-labels.slant span i{position:absolute;right:50%;top:.5rem;font-style:normal;
+  white-space:nowrap;font-weight:700;color:var(--verm);
+  transform:rotate(-42deg);transform-origin:100% 0}
+.orient-chart .bars{margin-bottom:.2rem}
+@media (max-width:560px){
+  .orient-chart{padding:.85rem .7rem .7rem}
+  .ov-plot{gap:.3rem;height:205px;padding:0 .15rem}
+  .ov-labels{gap:.3rem;padding:.45rem .15rem 0;font-size:.85rem}
+  .ov-labels.slant{height:5rem;font-size:.8rem}
+  .ov-plot.many .ov-val{font-size:.66rem}
+  .mini-row{grid-template-columns:7.2em 1fr 3.5em;font-size:.84rem}
+}
+
+/* stacked / grouped bars, parallel coordinates, dual axis */
+.stack-wrap{display:grid;grid-template-columns:minmax(300px,1.05fr) 1fr;gap:1.4rem;align-items:start}
+@media (max-width:760px){.stack-wrap{grid-template-columns:1fr}}
+.stack-chart{border:1px solid var(--line);border-radius:.9rem;background:var(--panel);padding:1rem 1.1rem .8rem}
+.stack-cols{display:flex;justify-content:center;gap:4.2rem;align-items:flex-end;
+  border-bottom:2px solid var(--line);padding-top:1.6rem}
+.stack-unit{text-align:center}
+.stack-total{font-weight:900;font-family:"Noto Serif TC",serif;margin-bottom:.3rem;white-space:nowrap}
+.stack-col{width:108px;height:300px;display:flex;flex-direction:column-reverse;justify-content:flex-start}
+.stack-seg{display:flex;align-items:center;justify-content:center;overflow:hidden;
+  color:#fff;font-size:.78rem;font-weight:700;white-space:nowrap;
+  transition:height .55s cubic-bezier(.22,.8,.24,1)}
+.stack-seg.base{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.stack-years{display:flex;justify-content:center;gap:4.2rem;margin-top:.45rem;font-weight:700}
+.stack-years span{width:108px;text-align:center}
+.stack-legend{display:flex;flex-wrap:wrap;gap:.3rem .95rem;margin-top:.8rem;
+  color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.stack-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.35rem;vertical-align:-1px}
+@media (max-width:560px){.stack-cols,.stack-years{gap:2.2rem}.stack-col{width:92px}.stack-years span{width:92px}
+  .stack-seg{font-size:.7rem}
+  #stackBaseSeg button{white-space:nowrap;padding:.3rem .65rem}}
+.grp-row{display:grid;grid-template-columns:7.2em 1fr;gap:.8rem;align-items:center;
+  padding:.42rem 0;border-bottom:1px dashed var(--line)}
+.grp-row:last-of-type{border-bottom:none}
+.grp-row .bl{font-weight:700;white-space:nowrap;font-size:.97rem}
+.grp-bars{display:flex;flex-direction:column;gap:3px}
+.grp-bar-row{display:grid;grid-template-columns:1fr 4.8em;align-items:center;gap:.6rem}
+.grp-track{display:block;height:13px;border-radius:99px;background:var(--indigo-soft);overflow:hidden}
+.grp-fill{display:block;height:100%;border-radius:99px}
+.grp-val{font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right;color:var(--muted);white-space:nowrap}
+@media (max-width:560px){.grp-row{grid-template-columns:6.2em 1fr;gap:.45rem}
+  .grp-row .bl{font-size:.9rem}.grp-bar-row{grid-template-columns:1fr 4.2em}}
+.dual-wrap{position:relative;max-width:580px;margin:0 auto;padding:1.7rem 4.4rem 0}
+.dual-plot{height:230px;border-bottom:2px solid var(--line);display:flex;
+  align-items:flex-end;justify-content:center;gap:4.5rem}
+.dual-group{display:flex;align-items:flex-end;gap:.55rem;height:100%}
+.dual-bar{width:64px;border-radius:6px 6px 0 0;position:relative;
+  transition:height .55s cubic-bezier(.22,.8,.24,1)}
+.dual-bar.box{background:var(--indigo)} .dual-bar.adm{background:var(--verm)}
+.dual-bar .vv{position:absolute;top:-1.7em;left:50%;transform:translateX(-50%);
+  white-space:nowrap;font-weight:900;font-size:.9rem}
+.dual-axis{position:absolute;top:1.7rem;height:230px;width:4.1rem;font-size:.84rem;
+  font-weight:700;font-variant-numeric:tabular-nums}
+.dual-axis span{position:absolute;transform:translateY(-50%);white-space:nowrap}
+.dual-axis-l{left:0;text-align:right;color:var(--indigo)}
+.dual-axis-r{right:0;text-align:left;color:var(--verm)}
+.dual-labels{display:flex;justify-content:center;gap:4.5rem;margin-top:.45rem;font-weight:700}
+.dual-labels span{width:calc(128px + .55rem);text-align:center;white-space:nowrap}
+#dualSeg{flex-wrap:wrap;border-radius:1.1rem}
+#dualSeg button{flex:1 1 30%;white-space:nowrap;padding:.3rem .4rem;font-size:.86rem}
+@media (max-width:560px){.dual-wrap{padding:1.9rem 4rem 0}.dual-plot,.dual-labels{gap:1.6rem}
+  .dual-bar{width:46px}.dual-bar .vv{font-size:.74rem}
+  .dual-labels span{width:calc(92px + .55rem);font-size:.92rem}
+  .dual-axis{width:3.8rem;font-size:.72rem}.dual-axis-l{padding-right:.35rem}}
+@media (prefers-reduced-motion: reduce){.stack-seg,.dual-bar{transition:none}}
+
+/* vega-lite spec */
+.spec-wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:1rem;align-items:start;margin-top:.4rem}
+@media (max-width:760px){.spec-wrap{grid-template-columns:1fr}}
+pre.spec{margin:0;border:1px solid var(--line);border-radius:.9rem;background:var(--panel);
+  padding:1rem 1.1rem;overflow-x:hidden;white-space:pre-wrap;word-break:break-word;
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:.86rem;line-height:1.75}
+pre.spec .blk{border-radius:.45rem;padding:.1rem .35rem;margin:0 -.35rem;transition:background .3s}
+pre.spec .blk.on-data{background:var(--teal-soft);box-shadow:inset 0 0 0 1.5px var(--teal)}
+pre.spec .blk.on-mark{background:var(--verm-soft);box-shadow:inset 0 0 0 1.5px var(--verm)}
+pre.spec .blk.on-enc{background:var(--gold-soft);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.spec-btns{display:flex;flex-direction:column;gap:.55rem}
+.spec-btns button{text-align:left;border:1.5px solid var(--line);border-radius:.85rem;padding:.7rem 1rem;background:var(--panel)}
+.spec-btns button b{font-family:"JetBrains Mono",monospace}
+.spec-btns button span{display:block;color:var(--muted);font-size:.93rem;margin-top:.1rem}
+.spec-btns button[aria-pressed="true"]{border-color:var(--verm);background:var(--verm-soft)}
+
+/* prompt card */
+.prompt-card{border:1.5px solid var(--indigo);background:var(--indigo-soft);border-radius:.9rem;
+  padding:1rem 1.2rem;margin:.6rem 0 1rem}
+.prompt-card p{margin:.2rem 0;font-size:1.02rem}
+.prompt-card .who{font-weight:900;color:var(--indigo);font-size:.85rem;letter-spacing:.1em}
+.copy-row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.copy-msg{color:var(--teal);font-weight:700}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:.6rem}
+@media (max-width:760px){.checks{grid-template-columns:1fr}}
+.checks .card .n{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.6rem;color:var(--verm)}
+
+/* controls */
+.controls{max-width:1120px;margin:0 auto;padding:.7rem 1rem 1.4rem;display:flex;align-items:center;gap:.7rem}
+.nav-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.5rem 1.25rem;font-weight:700}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.progress{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--verm);border-radius:99px;transition:width .4s}
+.counter{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);min-width:3.4em;text-align:center}
+.hint{max-width:1120px;margin:0 auto;padding:0 1rem 1.6rem;color:var(--muted);font-size:.88rem;text-align:center}
+
+/* notes + overview */
+.notes{max-width:1120px;margin:0 auto;padding:0 1rem 1rem;display:none}
+.notes.open{display:block}
+.notes .box{border:1px dashed var(--gold);background:var(--gold-soft);border-radius:.9rem;padding:.9rem 1.15rem}
+.notes b{color:var(--gold)}
+.overview{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);
+  padding:1.2rem;overflow:auto;display:none}
+.overview.open{display:block}
+.overview h2{font-size:1.4rem;margin-bottom:1rem}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem;max-width:1120px;margin:0 auto}
+.ov-card{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:.9rem;padding:1rem}
+.ov-card .no{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--verm)}
+.ov-card .t{display:block;font-weight:700;margin-top:.2rem}
+.ov-close{position:sticky;top:0;float:right}
+
+/* handout */
+.handout{display:none;max-width:820px;margin:0 auto;padding:1.4rem 1.1rem 3rem}
+.handout.open{display:block}
+.handout .sheet{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;box-shadow:var(--shadow);
+  padding:clamp(1.4rem,4vw,2.8rem)}
+.handout h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:900}
+.handout .deck-sub{color:var(--muted);margin:.3rem 0 1.4rem}
+.handout h2{font-size:1.35rem;margin:1.9rem 0 .6rem;padding-bottom:.35rem;border-bottom:2px solid var(--verm)}
+.handout .tbl-wrap{overflow-x:auto}
+.handout table{width:100%;border-collapse:collapse;margin:.7rem 0;font-size:.94rem;min-width:520px}
+.handout th,.handout td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+.handout th{background:var(--indigo-soft)}
+.handout td.num,.handout th.num{text-align:right;font-variant-numeric:tabular-nums}
+.handout ul,.handout ol{padding-left:1.3em}
+.handout li{margin:.35em 0}
+.handout blockquote{margin:.8rem 0;padding:.8rem 1.1rem;border-left:4px solid var(--indigo);
+  background:var(--indigo-soft);border-radius:0 .7rem .7rem 0}
+.handout-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1rem}
+.handout-actions .tool-btn{padding:.55rem 1.2rem}
+@media (max-width:560px){
+  .handout{padding:.9rem .6rem 2.4rem}
+  .handout .sheet{padding:1.2rem .85rem}
+  .handout .tbl-wrap{overflow-x:visible}
+  .handout table{min-width:0;font-size:.8rem}
+  .handout th,.handout td{padding:.38rem .32rem}
+}
+@media print{
+  .topbar,.deck-wrap,.controls,.hint,.notes,.overview,.handout-actions{display:none!important}
+  .handout{display:block;max-width:none;padding:0}
+  .handout .sheet{box-shadow:none;border:none}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="course">AI Agent 資訊圖表方法學 <span>· 第 2 週</span></div>
+  <div class="mode-switch" role="group" aria-label="檢視模式">
+    <button id="modeDeck" aria-pressed="true">簡報</button>
+    <button id="modeHandout" aria-pressed="false">講義</button>
+  </div>
+  <button class="tool-btn" id="notesBtn" aria-pressed="false">講者備註</button>
+  <button class="tool-btn" id="overviewBtn">總覽</button>
+</header>
+
+<!-- ===================== DECK ===================== -->
+<div id="deckView">
+  <div class="deck-wrap">
+    <div class="viewport" id="viewport">
+      <div class="track" id="track">
+
+        <section class="slide cover" data-title="封面" data-note="開場：上週建立了個人課程 repo，這週第一次真的做圖。先確認同學的 Pages 首頁能打開；今天的作品會放進 week02/，首頁加上連結。">
+          <div class="week">02<small>第 二 週</small></div>
+          <h1>視覺編碼與長條圖</h1>
+          <p class="sub">比較與排序——眼睛讀什麼最準？為什麼比較數值優先用長條圖，而不是圓餅圖？</p>
+          <div class="meta">
+            <span class="chip">約 100 分鐘</span>
+            <span class="chip">眼力挑戰小遊戲</span>
+            <span class="chip">電影產業練習資料</span>
+            <span class="chip">第一次用 Vega-Lite 指揮 Agent</span>
+          </div>
+        </section>
+
+        <section class="slide" data-title="本週目標與地圖" data-note="先講清今天的產出：一張排序長條圖發佈到個人 repo 的 week02/，附 Vega-Lite 規格與選圖理由。評量看點先說在前面：排序有理由、軸與單位清楚、標題說出結論。時間分配：視覺編碼原理 0–35 分鐘（含本頁目標 0–5 分鐘）、長條圖適用情境 35–55 分鐘、好壞案例 55–75 分鐘、Vega-Lite 75–80 分鐘、實作 80–95 分鐘、同儕互看 95–100 分鐘，合計 100 分鐘。代價是長條圖情境與實作製作時間被壓縮：第 11 頁同一家族作緩衝頁，實作課堂以完成初版與預覽為準，上傳與首頁連結未完成者課後補齊（列入本週作業）。">
+          <div class="kicker">本週目標 <span class="time">0–5 分鐘</span></div>
+          <h2>今天結束時，你會完成第一張圖</h2>
+          <div class="not-row" style="margin:0 0 1.2rem">
+            <div class="item"><b>懂編碼</b><span>位置、長度、面積、角度、色彩的準確度差異</span></div>
+            <div class="item"><b>會選圖</b><span>用長條圖做類別比較與排序，並說出排序理由</span></div>
+            <div class="item"><b>能指揮</b><span>第一次用 Vega-Lite 規格請 Agent 生圖並驗收</span></div>
+          </div>
+          <div class="agenda">
+            <div class="row"><span class="t">0–35 分鐘</span><span class="d"><b>視覺編碼原理（互動）</b><span>先講本週目標（0–5 分鐘），再眼力挑戰小遊戲與討論：為什麼長度與位置比面積與角度容易讀準</span></span></div>
+            <div class="row"><span class="t">35–55 分鐘</span><span class="d"><b>長條圖適用情境</b><span>比較、排序、差距；垂直與水平；堆疊與並列的問題與替代；棒棒糖、啞鈴、坡度（同一家族為緩衝頁）</span></span></div>
+            <div class="row"><span class="t">55–75 分鐘</span><span class="d"><b>好壞案例（互動）</b><span>四個案例逐一先猜、討論，再公布答案與正確版對照，每案約 5 分鐘</span></span></div>
+            <div class="row"><span class="t">75–80 分鐘</span><span class="d"><b>Vega-Lite 五分鐘</b><span>你只填 data、mark、encoding</span></span></div>
+            <div class="row"><span class="t">80–95 分鐘</span><span class="d"><b>實作</b><span>先探索練習資料（80–85 分鐘），再用固定提示卡完成排序長條圖初版並上傳個人 repo 的 week02/</span></span></div>
+            <div class="row"><span class="t">95–100 分鐘</span><span class="d"><b>同儕互看</b><span>說出對方的圖回答什麼問題</span></span></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="眼力挑戰：五種編碼小遊戲" data-note="玩法（5–18 分鐘，約 13 分鐘）：五回合依序是角度、色彩深淺、面積、長度、位置，編碼名稱揭曉時才公布。數值每次開啟簡報與每次重玩都重新隨機產生：五回合從低分群、高分群、寬差距、一高突出、一低突出、中段窄距六種型態中抽五種，打亂對應的編碼，甲乙丙的大小順序五回合也不重複；各回合的數值範圍、間距與最大／最小倍數都不固定，所以不能拿前一兩回合的答案推測後面。每回合三步：先依序點出甲乙丙由大到小，再拉滑桿猜最大是最小的幾倍，最後猜三個實際數值。課堂進行：每一步先讓全班舉手或喊出共識，老師再點選，揭曉前不要提示答案。計分每回合 100 分：排序 40、倍數 30、數值 30，總分 500。重點不是分數，是讓同學親身感覺：排序多半做得到，倍數與精確數值在角度、面積、色彩回合明顯失真，長度與位置回合突然變準。多出的時間用在每回合揭曉後的討論：請同學說出剛才是靠什麼判斷、哪一步開始沒把握。若進度落後，可跳過色彩回合的討論、直接進下一回合，守住 18 分鐘進討論頁。">
+          <div class="kicker">視覺編碼原理 · 互動小遊戲 <span class="time">5–18 分鐘 · 五回合</span></div>
+          <h2>眼力挑戰：誰讀得最準？</h2>
+          <p class="lead game-lead">五回合、五種編碼，每回合隨機換一組新數據（滿分 100 分），範圍、差距、倍數都不固定——別拿上一回合猜這一回合。先<b>比較大小</b>，再<b>猜差幾倍</b>，最後<b>猜實際數值</b>，全班先喊出共識再點選。</p>
+          <div class="game-head">
+            <div class="round-dots" id="roundDots" aria-label="回合進度"></div>
+            <div class="game-score">目前得分 <b id="gameScore">0</b> / 500</div>
+            <button class="ghost-btn" id="gameReset">換一組數據重玩</button>
+          </div>
+          <div class="enc-stage game-stage" id="gameStage"></div>
+          <div class="game-q" id="gamePanel"></div>
+        </section>
+
+        <section class="slide" data-title="小遊戲討論：不是眼力差，是編碼不一樣" data-note="先問同學：哪一回合最沒把握？多數人會說角度、面積或色彩。點出三個任務難度不同：排序只要分出先後，倍數要估比例，精確數值需要共同尺度與標籤——選編碼之前，先問問題要讀到多精確。也提醒：小遊戲每回合數據不同、每種編碼只有一題，個人分數有運氣成分，不能當證據；下一頁看 Cleveland & McGill 的實驗怎麼量測。實務結論：圖表附數值標籤或 tooltip，讓讀者能查證，不要只靠眼睛猜。">
+          <div class="kicker">視覺編碼原理 · 小遊戲討論 <span class="time">18–23 分鐘</span></div>
+          <h2>不是眼力差，是編碼不一樣</h2>
+          <p class="lead" style="margin:.2rem 0 1rem">哪一回合你最沒把握？同樣三個數值，三種任務的難度完全不同：</p>
+          <div class="cols3">
+            <div class="card"><span class="tag i">任務 1 · 比較大小</span><h3>誰大誰小？</h3>
+              <p>只要分出先後，多數編碼都做得到——連圓餅圖也很少排錯。</p></div>
+            <div class="card"><span class="tag v">任務 2 · 猜差幾倍</span><h3>差距有多大？</h3>
+              <p>要估比例，角度、面積、色彩深淺開始失真：看得出大，看不出大多少。</p></div>
+            <div class="card"><span class="tag g">任務 3 · 猜實際數值</span><h3>到底是多少？</h3>
+              <p>需要共同尺度與刻度。位置與長度有軸可對照，角度與深淺只能憑感覺。</p></div>
+          </div>
+          <ul>
+            <li><b>先問問題要讀到多精確，再選編碼</b>——粗看占比與精確比較，是兩種不同的圖</li>
+            <li><b>不要讓讀者用眼睛猜數值</b>：附數值標籤或 tooltip，圖形負責比較，標籤負責查證</li>
+            <li>小遊戲每回合數據不同、每種編碼只有一題，個人分數有運氣成分——<b>要下結論，看實驗證據</b>（下一頁）</li>
+          </ul>
+        </section>
+
+        <section class="slide" data-title="準確度排序：Cleveland &amp; McGill" data-note="Cleveland & McGill（1984）用實驗量測人們從圖形讀數的誤差：位置判斷比角度判斷準確約兩倍。排序不是品味，是證據。提醒：色彩不是沒用——它適合分組與標示重點，只是不適合讀數值大小；第 12 週會專講色彩。">
+          <div class="kicker">視覺編碼原理 <span class="time">23–29 分鐘 · 點每一階</span></div>
+          <h2>眼睛讀什麼最準？</h2>
+          <p class="lead" style="margin:.2rem 0 1rem">Cleveland &amp; McGill（1984）的實驗顯示，<b>位置判斷比角度判斷準確約兩倍</b>。實務排序大致如下：</p>
+          <div class="ladder" id="ladder"></div>
+          <div class="chart-detail" id="ladderDetail" aria-live="polite"></div>
+          <p class="src">來源：Cleveland, W. S., &amp; McGill, R. (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods. <i>Journal of the American Statistical Association</i>, 79(387), 531–554。</p>
+        </section>
+
+        <section class="slide" data-title="同一組資料：長條 vs 圓餅" data-note="用今天的練習資料（2024 年票房占比）示範。先看圓餅：問亞洲其他地區與國片誰大、大多少？大洋洲與非洲還看得見嗎？再切長條，答案一目了然。圓餅不是禁圖：類別少、只問粗略占比時可用；要比較、排序、看差距，長條勝出。這正是本週標題「比較與排序」的意思。">
+          <div class="kicker">視覺編碼原理 <span class="time">29–35 分鐘 · 切換圖形</span></div>
+          <h2>比較數值，為什麼優先長條圖？</h2>
+          <div class="ctl-row">
+            <div class="ctl">2024 年各來源地區票房占比
+              <div class="seg" id="pieSeg" role="group" aria-label="圖形切換">
+                <button data-v="pie" aria-pressed="true">圓餅圖（角度）</button>
+                <button data-v="bar" aria-pressed="false">長條圖（長度）</button>
+              </div>
+            </div>
+          </div>
+          <div id="pieBarStage"></div>
+          <div class="chart-detail" id="pieBarDetail" aria-live="polite"></div>
+          <p class="src">資料：文化內容策進院《2024 年臺灣文化內容產業調查報告》表 2-14，整理自映演業依電影法提供予影視局之票房資料。占比分母為 2024 年全台總票房。</p>
+        </section>
+
+        <section class="slide" data-title="長條圖回答三種問題" data-note="這一頁是本週核心，35–40 分鐘只講三種問題，節奏要快，方向與變形留給後面四頁（40–55 分鐘）。逐張卡講適用情境與例子：類別比較（未排序也能比大小，但名次要自己找）、排序（排序後名次一眼可見，依什麼排是主張、要說出理由）、差距（兩組或兩個時間點的差，國片占比下降 4.64 個百分點）。再對照「不適合」：連續趨勢用折線（第 3 週）、分布用直方（第 4 週）、兩數值關係用散佈（第 4 週）。方向（垂直還是水平）下一頁專講，先不要在這頁展開。">
+          <div class="kicker">長條圖適用情境 <span class="time">35–40 分鐘</span></div>
+          <h2>長條圖回答三種問題</h2>
+          <div class="cols3">
+            <div class="card"><span class="tag i">類別比較</span><h3>誰大誰小？</h3>
+              <p>不同種類的數值互相比較。例如各來源地區票房：美洲 33.88 億、亞洲其他地區 18.26 億、國片 6.75 億（2024 年）。</p>
+              <div class="mini" aria-hidden="true">
+                <div class="mini-row"><span class="ml">中華民國</span><span class="mini-track"><span class="mini-fill hl" style="width:20%"></span></span><span class="mv">10.88%</span></div>
+                <div class="mini-row"><span class="ml">港陸澳地區</span><span class="mini-track"><span class="mini-fill" style="width:6%"></span></span><span class="mv">3.52%</span></div>
+                <div class="mini-row"><span class="ml">美洲</span><span class="mini-track"><span class="mini-fill" style="width:100%"></span></span><span class="mv">54.66%</span></div>
+                <div class="mini-row"><span class="ml">亞洲其他地區</span><span class="mini-track"><span class="mini-fill" style="width:54%"></span></span><span class="mv">29.46%</span></div>
+              </div>
+              <div class="mini-cap">2024 年票房占比，未排序：大小比得出來，名次要自己找。</div></div>
+            <div class="card"><span class="tag v">排序</span><h3>名次如何？</h3>
+              <p>依數值由大到小排列，讀者一眼看出名次，不必自己找。排序方向本身就是主張——依什麼排，要說出理由。</p>
+              <div class="mini" aria-hidden="true">
+                <div class="mini-row"><span class="ml"><span class="rk">1</span>美洲</span><span class="mini-track"><span class="mini-fill" style="width:100%"></span></span><span class="mv">54.66%</span></div>
+                <div class="mini-row"><span class="ml"><span class="rk">2</span>亞洲其他地區</span><span class="mini-track"><span class="mini-fill" style="width:54%"></span></span><span class="mv">29.46%</span></div>
+                <div class="mini-row"><span class="ml"><span class="rk">3</span>中華民國</span><span class="mini-track"><span class="mini-fill hl" style="width:20%"></span></span><span class="mv">10.88%</span></div>
+                <div class="mini-row"><span class="ml"><span class="rk">4</span>港陸澳地區</span><span class="mini-track"><span class="mini-fill" style="width:6%"></span></span><span class="mv">3.52%</span></div>
+              </div>
+              <div class="mini-cap">同一組數字依占比排序：名次與差距同時可讀。</div></div>
+            <div class="card"><span class="tag t">差距</span><h3>差多少？</h3>
+              <p>兩組或兩個時間點的差。例如國片占比 2023 年 15.52% → 2024 年 10.88%，下降 4.64 個百分點。</p>
+              <div class="mini" aria-hidden="true">
+                <div class="mini-row"><span class="ml">2023 年</span><span class="mini-track"><span class="mini-fill dim" style="width:100%"></span></span><span class="mv">15.52%</span></div>
+                <div class="mini-row"><span class="ml">2024 年</span><span class="mini-track"><span class="mini-fill hl" style="width:70%"></span></span><span class="mv">10.88%</span></div>
+                <div class="mini-gap">↓ 4.64 個百分點</div>
+              </div>
+              <div class="mini-cap">國片票房占比，兩年對照：差多少，一眼量得出來。</div></div>
+          </div>
+          <p style="color:var(--muted);margin-top:1.2rem">不適合長條圖的問題：連續時間趨勢 → 折線圖（第 3 週）；一群數值的分布 → 直方圖（第 4 週）；兩個數值的關係 → 散佈圖（第 4 週）。下一頁先決定方向——<b>垂直還是水平</b>；之後再看兩個最常被用、卻不理想的變形：<b>堆疊長條圖</b>與<b>並列長條圖</b>。</p>
+        </section>
+
+        <section class="slide" data-title="垂直長條與水平長條" data-note="先說明垂直長條，再轉水平，順序不要顛倒。第一個分頁：2024 年前三大來源地區，類別少、標籤水平完整放得下，垂直長條沒問題；年份、年級、年齡層等有先後順序的類別也適合垂直，左到右就是先到後。第二個分頁把全部 7 個來源地區放進同一張垂直圖：先請同學念出第二根與第四根的名稱，感受「亞洲其他地區」「港陸澳地區」標籤斜放後要歪頭逐字追、對應柱子也變慢；類別再多還會重疊、縮字或截斷名稱。強調：標籤需要斜放，就是方向選錯的訊號，不要縮小字級、不要截斷名稱。第三個分頁同一組資料轉水平：名稱左側完整橫排、依占比由上而下排序，名次與差距同時可讀——這也是今天練習圖用水平長條的原因。收尾判準：類別少、名稱短或有時間順序用垂直；類別多、名稱長、要排序用水平。">
+          <div class="kicker">長條圖適用情境 · 方向怎麼選 <span class="time">40–44 分鐘 · 切換方向</span></div>
+          <h2>垂直還是水平？先看標籤讀不讀得懂</h2>
+          <p class="lead" style="margin:.2rem 0 .8rem">方向不改變編碼——都是用<b>長度</b>比大小。改變的是<b>類別標籤怎麼放、排序怎麼讀</b>。先看最常見的垂直長條：</p>
+          <div class="tabs" id="orientTabs" role="group" aria-label="垂直長條與水平長條"></div>
+          <div id="orientStage"></div>
+          <div class="chart-detail" id="orientDetail" aria-live="polite"></div>
+          <p class="src">資料：文策院《2024 年臺灣文化內容產業調查報告》表 2-14；三個分頁都是 2024 年各來源地區票房占比，軸從 0 開始。</p>
+        </section>
+
+        <section class="slide" data-title="常用但不理想（一）：堆疊長條圖" data-note="先問同學：國片那一段，2023 與 2024 哪一年長、長多少？預設基層是美洲，國片段懸在中間、起點不同（2023 年從約 63.43 億元處開始，2024 年從約 52.14 億元處開始），要心算起訖才比得出來。接著按「國片」把國片換到基層：11.89 億對 6.75 億立刻對齊可比——這就是互動圖的正確用法，讓使用者自己選組成順序、把關注項目換到基層。靜態圖沒有互動，基層位置只有一個，必須給最重要的項目。其他問題：段數一多，頂端小段（歐洲、港陸澳、大洋洲、非洲）標籤放不下；絕對堆疊看得到總量下滑（76.58 億 → 61.98 億）但組成占比要心算，100% 堆疊看組成卻藏起總量。若每一段都要精確比較，拆成每個地區一張的小圖（small multiples），或改用啞鈴圖、坡度圖（同一家族頁）。">
+          <div class="kicker">長條圖的變形 · 常用但不理想 <span class="time">44–48 分鐘 · 選基層項目</span></div>
+          <h2>堆疊長條圖：只有最底層能直接比</h2>
+          <p class="lead" style="margin:.2rem 0 .8rem">把組成疊成一根，看得到總量與大致組成；但除最底層外，每一段都<b>懸空</b>——起點不同，長度就不能直接跨根比較。試著換基層項目：</p>
+          <div class="ctl-row">
+            <div class="ctl">基層（最底層）放
+              <div class="seg" id="stackBaseSeg" role="group" aria-label="堆疊基層項目">
+                <button data-v="美洲" aria-pressed="true">美洲</button>
+                <button data-v="亞洲其他地區" aria-pressed="false">亞洲其他地區</button>
+                <button data-v="中華民國" aria-pressed="false">國片</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack-wrap">
+            <div class="stack-chart" id="stackChart"></div>
+            <div>
+              <ul style="margin-top:0">
+                <li><b>懸空段難比</b>：中上層的起點隨下層變化，跨年比較同一地區要心算起訖，位置編碼被破壞</li>
+                <li><b>段數一多就碎</b>：歐洲、港陸澳、大洋洲、非洲擠在頂端，標籤放不下、顏色也分不清</li>
+                <li><b>總量與組成互相干擾</b>：絕對堆疊看得到總量下滑（76.58 億 → 61.98 億），組成占比卻要心算；100% 堆疊看組成，卻藏起總量變化</li>
+              </ul>
+              <div class="card"><span class="tag v">使用規則</span>
+                <h3>基層位置，給最重要的項目</h3>
+                <p><b>互動圖</b>：讓使用者選擇長條內項目的組成順序，把自己關注的項目換到基層（就是上面這個示範）。<b>一般靜態圖</b>：最重要的項目放在長條的最基層，其餘依重要性或大小往上疊。若每一段都要精確比較，拆成每個地區一張的小圖（small multiples），或改用啞鈴圖、坡度圖。</p></div>
+            </div>
+          </div>
+          <div class="chart-detail" id="stackDetail" aria-live="polite" style="margin-top:.9rem"></div>
+          <p class="src">資料：文策院《2024 年臺灣文化內容產業調查報告》表 2-14；段高為各來源地區票房金額，軸 0–80 億元。</p>
+        </section>
+
+        <section class="slide" data-title="常用但不理想（二）：並列長條圖" data-note="先看並列長條：7 個地區 × 2 年共 14 根，同一年的柱子被另一年隔開，跨地區比較 2024 年要跳格找；排序也兩難——依 2024 年占比排，2023 年的港陸澳（0.56%）與歐洲（1.08%）名次就對不起來，因為兩年名次互換。切到「只有兩項」分頁：左邊啞鈴圖每類只剩一條線連兩點、連線長度就是差距，右邊坡度圖用斜率看升降方向，兩張圖用同一組 2023→2024 年票房占比並排對照，請同學說哪張回答「差多少」、哪張回答「往哪走」（下一頁同一家族再正式示範三種變形）。項目（數列）變多時切平行座標：每條線是一個地區，跨 2023 票房占比、2024 票房占比、2024 觀影人次占比三個項目看輪廓與名次交叉；提醒每條軸的尺度與分母都要交代（票房占比與人次占比分母不同），線一多會打結，要靠標籤、淡化次要線與互動 highlight。結論：並列長條不是禁圖，類別少、數列少時可用；一旦柱子相乘變多，就換圖。">
+          <div class="kicker">長條圖的變形 · 常用但不理想 <span class="time">48–52 分鐘 · 切換替代方案</span></div>
+          <h2>並列長條圖：柱子一多，眼睛就跳來跳去</h2>
+          <p class="lead" style="margin:.2rem 0 .8rem">每類並排兩根（2023 年 vs 2024 年）看似公平，實際上柱子數量是<b>類別 × 數列</b>相乘。先看問題，再看替代方案：</p>
+          <div class="tabs" id="groupedTabs" role="group" aria-label="並列長條圖與替代方案"></div>
+          <div id="groupedStage"></div>
+          <div class="chart-detail" id="groupedDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="slide" data-title="長條圖的變形：棒棒糖、啞鈴、坡度" data-note="緩衝頁（52–55 分鐘）：若前面落後，這頁快速帶過、只切啞鈴與坡度，棒棒糖留給講義，省下的時間給 55–75 分鐘的好壞案例。回扣上一頁：啞鈴與坡度正是並列長條圖的替代方案，這一頁正式示範。三種變形都用同一份練習資料。棒棒糖減少墨水、強調端點；啞鈴看兩點差距（2023→2024 占比）；坡度看升降方向與斜率，類別多時線會打架，要淡化次要線。提醒：變形不改變編碼原理，仍是位置與長度，所以一樣要從 0 開始讀。">
+          <div class="kicker">長條圖適用情境 <span class="time">52–55 分鐘 · 切換變形 · 緩衝頁</span></div>
+          <h2>同一家族，三種變形</h2>
+          <div class="tabs" id="variantTabs" role="group" aria-label="長條圖變形"></div>
+          <div id="variantStage"></div>
+          <div class="chart-detail" id="variantDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="slide" data-title="好壞案例：先猜錯誤，再公布答案" data-note="55–75 分鐘共 20 分鐘，每案約 5 分鐘：先猜與討論 2–3 分鐘，公布答案與正確版對照 2–3 分鐘。若落後，壓縮案例三的討論，不要壓案例四雙軸。四個案例先讓同學猜、再公布答案：分頁只標案例一至四，公布前只顯示錯誤的圖，不出現錯誤名稱與解釋。每個案例先請同學說出不妥在哪裡、為什麼誤導，全班形成共識後再按「公布答案」，公布後才出現名稱、解釋與正確版對照切換，並可按「重新隱藏答案」回到猜題狀態。答案依序：截斷軸把 1.43 倍畫成約 6 倍長；不排序讓讀者自己找名次；彩虹色每根不同色卻不代表任何變項，有意義的顏色是只標示重點（國片）；雙軸長條把票房金額與觀影人次硬塞同一張圖，公布前可先讓同學自己改右軸上限、看人次柱高矮翻盤，公布後明確提醒不可使用雙軸長條圖，改法是拆成上下兩張小圖、或換算成同一尺度（占比、指數）。收尾對照評量看點：軸與單位清楚、排序有理由、標題說出結論。">
+          <div class="kicker">好壞案例 · 先猜再公布 <span class="time">55–75 分鐘 · 四案例，每案約 5 分鐘</span></div>
+          <h2>四種讓長條圖說謊的方式</h2>
+          <p class="lead" style="margin:.2rem 0 .9rem">每個案例先看圖猜：<b>不妥在哪裡？為什麼誤導？</b>全班說出共識後，再公布答案。</p>
+          <div class="tabs" id="misuseTabs" role="group" aria-label="四個案例"></div>
+          <div id="misuseStage"></div>
+          <div class="chart-detail" id="misuseDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="slide" data-title="Vega-Lite 五分鐘" data-note="只教三個地方：data、mark、encoding。點左邊按鈕看右邊規格對應區塊。強調 sort: -x 是排序主張、tooltip 是讀者查數字的入口；其餘尺度、軸由 Agent 補，你負責檢查欄位與排序有沒有被偷換（例如把人次欄位換成金額）。範本已含載入失敗提示：CDN 失敗時頁面會顯示說明，不會只剩空白。">
+          <div class="kicker">Vega-Lite 五分鐘 <span class="time">75–80 分鐘 · 點三個區塊</span></div>
+          <h2>一張圖，就是一份 JSON 規格</h2>
+          <p class="lead" style="margin:.2rem 0 .6rem">你只填三個地方，其餘尺度、軸、tooltip 由 Agent 補——你負責檢查欄位與排序有沒有被偷換。</p>
+          <div class="spec-wrap">
+            <div class="spec-btns" id="specBtns">
+              <button data-blk="data" aria-pressed="true"><b>data</b><span>資料放哪裡——今天是 7 個來源地區的占比</span></button>
+              <button data-blk="mark" aria-pressed="false"><b>mark</b><span>用什麼圖形——bar 是長條；換成 point 就是散佈圖的點</span></button>
+              <button data-blk="enc" aria-pressed="false"><b>encoding</b><span>哪個欄位對到 x、y、顏色、排序——sort: "-x" 就是你的排序主張</span></button>
+            </div>
+            <pre class="spec" id="specPre" aria-label="Vega-Lite 規格範例">{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+<span class="blk" data-blk="data">  "data": { "values": [
+    { "region": "美洲", "share": 54.66 },
+    { "region": "亞洲其他地區", "share": 29.46 },
+    { "region": "中華民國", "share": 10.88 }
+    /* …其餘地區同理，數字對回 CSV */
+  ] },</span>
+<span class="blk" data-blk="mark">  "mark": "bar",</span>
+<span class="blk" data-blk="enc">  "encoding": {
+    "y": { "field": "region", "type": "nominal",
+           "sort": "-x", "title": null },
+    "x": { "field": "share", "type": "quantitative",
+           "title": "票房占比（%）" },
+    "tooltip": [
+      { "field": "region", "title": "來源地區" },
+      { "field": "share", "title": "票房占比（%）" }
+    ]
+  }</span>
+}</pre>
+          </div>
+          <p style="color:var(--muted);margin-top:1rem">教師範本已含載入失敗提示：圖表程式庫載入失敗時，頁面會顯示說明，不會只剩空白或程式碼。</p>
+        </section>
+
+        <section class="slide" data-title="練習資料探索：先看懂資料，再指揮 Agent" data-note="實作開頭先探索資料（80–85 分鐘，約 5 分鐘），再進下一頁提示卡：同學先自己看懂，才有依據判斷 Agent 的設計。切換年度與指標，讓同學發現兩件事：一、依票房金額與依觀影人次，兩年排名順序相同，但差距比例不同（票價不同，金額≠人次）——這正是提示卡要 Agent 比較的兩種設計；二、尾端大洋洲、非洲接近 0，長條幾乎看不見——這是資料的真實樣貌，不可截斷軸或用對數把尾端硬放大，標籤寫清楚即可。點港陸澳 2023 年人次，帶出異常值：80,172 人次推算平均票價約 536 元、與總計差 100,000，原始值保留不改、引用時註明——這是驗收時要查出來的事。標題刻意不預告結論，讓同學自己從圖裡讀出美洲過半、國片占比下滑，再寫成自己作品的標題。">
+          <div class="kicker">本週實作 · 練習資料探索 <span class="time">80–85 分鐘 · 切換年度與指標、點每一條</span></div>
+          <h2>先看懂資料，再指揮 Agent</h2>
+          <p class="lead" style="margin:.2rem 0 .8rem">下一頁就要請 Agent 做這張排序長條圖。先自己切換年度與指標：排名一樣嗎？差距一樣嗎？有沒有哪個數字怪怪的？</p>
+          <div class="ctl-row">
+            <div class="ctl">年度
+              <div class="seg" id="yearSeg" role="group" aria-label="年度">
+                <button data-v="2023" aria-pressed="false">2023</button>
+                <button data-v="2024" aria-pressed="true">2024</button>
+              </div>
+            </div>
+            <div class="ctl">指標
+              <div class="seg" id="metricSeg" role="group" aria-label="指標">
+                <button data-v="share" aria-pressed="true">票房占比</button>
+                <button data-v="box" aria-pressed="false">票房金額</button>
+                <button data-v="adm" aria-pressed="false">觀影人次</button>
+              </div>
+            </div>
+          </div>
+          <div class="bars" id="filmBars" role="group" aria-label="各來源地區排序長條圖"></div>
+          <div class="axis-note"><span>0</span><span id="filmAxisMax"></span></div>
+          <div class="chart-detail" id="filmDetail" aria-live="polite"></div>
+          <p class="src">資料：文策院《2024 年臺灣文化內容產業調查報告》表 2-14（整理自映演業依電影法提供予影視局之票房資料）；擷取日期 2026-12-14。年度市場資料，含跨年度與重新上映影片，已扣除影展電影片。這是第 2–4 週教學練習資料，不得直接當專題資料集繳交。</p>
+        </section>
+
+
+        <section class="slide" data-title="本週實作：固定提示卡與驗收三問" data-note="實作製作 85–95 分鐘共 10 分鐘（80–85 分鐘已在上一頁探索練習資料）。時間緊：課堂以貼提示卡、選設計、看到渲染預覽的初版為準；上傳 week02/ 與首頁連結若來不及，課後補齊，列入本週作業，不要為了上傳跳過驗收三問。規則：固定提示只貼一次、不開放自由追問（保護免費額度），產出用驗收問題逐項檢查後才可採用。Muse 空間作課堂預覽與驗收，正式繳交以 GitHub repo 與 Pages 連結為準。提醒首頁連結要在 week02/ 上傳後再加，避免 404。">
+          <div class="kicker">本週實作 <span class="time">85–95 分鐘</span></div>
+          <h2>用固定提示卡，指揮 Agent 做圖</h2>
+          <div class="prompt-card">
+            <p class="who">固定提示卡 · 只貼一次</p>
+            <p id="promptText">這是 2023–2024 年台灣電影市場依來源地區的票房與觀影人次 CSV。請提出兩種排序長條圖設計：一種依票房金額、一種依觀影人次，並指出兩種排名的差異與誤導風險。不要改動任何數字，引用數字時標明年度與地區。同時生成可直接打開的 Muse 空間版本，讓我看到渲染後的圖並實際操作互動；附 Vega-Lite 規格供我檢查欄位與尺度。檔案預覽只顯示程式碼，不算完成。</p>
+            <div class="copy-row" style="margin-top:.6rem">
+              <button class="tool-btn" id="copyPrompt">複製提示卡</button>
+              <span class="copy-msg" id="copyPromptMsg"></span>
+            </div>
+          </div>
+          <ol style="margin:.2rem 0 .4rem;padding-left:1.3em;font-size:1.02rem">
+            <li>比較兩種排序設計，選一種做成排序長條圖：<b>標題寫結論</b>，軸與單位清楚</li>
+            <li>用驗收三問逐項確認（下），再上傳個人 repo 的 <code>week02/</code></li>
+            <li>首頁加上 week02 連結，確認 GitHub Pages 能打開</li>
+          </ol>
+          <div class="checks">
+            <div class="card"><div class="n">問 1</div><h3>圖真的渲染嗎？</h3><p>還是只有程式碼／空白？檔案預覽只顯示程式碼，不算完成。</p></div>
+            <div class="card"><div class="n">問 2</div><h3>互動實際操作過嗎？</h3><p>點選、框選、篩選、tooltip 都親手試過，不是只看截圖。</p></div>
+            <div class="card"><div class="n">問 3</div><h3>數字對得回 CSV 嗎？</h3><p>抽查兩個數字，對回原始欄位；排名順序與 CSV 一致嗎？</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="同儕互看與本週作業" data-note="95–100 分鐘互看：每人用一句話說出同儕的圖回答什麼問題、排序理由是什麼。說不出來，代表標題或排序需要改。作業兩項：week02/ 比較圖頁面（Pages 連結可打開）＋ Vega-Lite 規格與選圖理由。下週趨勢與時間，帶同一份練習資料的年度版來。">
+          <div class="kicker">同儕互看 · 本週作業 <span class="time">95–100 分鐘</span></div>
+          <h2>說得出對方的圖在回答什麼嗎？</h2>
+          <div class="card" style="margin-bottom:1rem"><span class="tag v">課堂活動 · 現在</span>
+            <h3>互看一句話</h3>
+            <p>看同儕的圖，用一句話說出：這張圖回答什麼問題？依什麼排序？如果說不出來——是標題沒寫結論，還是排序沒有理由？當場改。</p></div>
+          <ul>
+            <li><b>week02/ 比較圖頁面</b>——GitHub Pages 連結可打開，首頁已加連結</li>
+            <li><b>Vega-Lite 規格與選圖理由</b>——為什麼用長條、為什麼這樣排序、不能宣稱什麼</li>
+          </ul>
+          <div class="cols">
+            <div class="card"><span class="tag t">評量看點</span><h3>這週看三件事</h3>
+              <p>排序有理由、軸與單位清楚、標題說出結論。不以程式碼撰寫能力評分。</p></div>
+            <div class="card"><span class="tag g">下週預告</span><h3>第 3 週｜趨勢與時間</h3>
+              <p>折線、面積、坡度、熱圖：當問題從「誰大」變成「怎麼變」，圖也要換。</p></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="notes" id="notes"><div class="box"><b>講者備註</b><p id="notesText" style="margin:.3rem 0 0"></p></div></div>
+
+  <div class="controls">
+    <button class="nav-btn" id="prevBtn">← 上一頁</button>
+    <div class="progress"><i id="progressBar"></i></div>
+    <div class="counter" id="counter">1 / 16</div>
+    <button class="nav-btn" id="nextBtn">下一頁 →</button>
+  </div>
+  <p class="hint">鍵盤 ← → 或空白鍵翻頁 · 手機可左右滑動 · 「總覽」跳到任一頁 · 「講義」看全文與下載</p>
+</div>
+
+<!-- ===================== HANDOUT ===================== -->
+<div class="handout" id="handoutView">
+  <div class="handout-actions">
+    <button class="tool-btn" id="downloadMd">下載講義（Markdown）</button>
+    <button class="tool-btn" id="copyMd">複製講義全文</button>
+    <span id="copyMsg" style="align-self:center;color:var(--teal);font-weight:700"></span>
+  </div>
+  <article class="sheet">
+    <h1>第 2 週講義｜視覺編碼與長條圖：比較與排序</h1>
+    <p class="deck-sub">AI Agent 資訊圖表方法學課程 · 約 100 分鐘</p>
+
+    <h2>本週目標</h2>
+    <p>理解位置、長度、面積、角度、色彩等視覺編碼的準確度差異；能用長條圖做類別比較與排序，並說出排序理由；第一次用 Vega-Lite 規格指揮 Agent 生圖，作品發佈到個人課程 repo 的 <code>week02/</code>。</p>
+    <p><b>本週流程（100 分鐘）：</b>視覺編碼原理 0–35 分鐘（含本週目標 0–5 分鐘，眼力挑戰小遊戲與討論）→ 長條圖適用情境 35–55 分鐘 → 好壞案例 55–75 分鐘（四個案例先猜再公布）→ Vega-Lite 五分鐘 75–80 分鐘 → 實作 80–95 分鐘（先探索練習資料，再完成排序長條圖初版）→ 同儕互看 95–100 分鐘。</p>
+
+    <h2>視覺編碼：眼睛讀什麼最準</h2>
+    <p>視覺編碼是把數值對應到圖形屬性。Cleveland &amp; McGill（1984）的實驗顯示，位置判斷比角度判斷準確約兩倍。實務排序大致是：<b>位置與長度最準，其次面積，角度與體積最容易讀錯，色彩適合分組不適合讀數值</b>。</p>
+    <p>這就是為什麼比較數值優先用長條圖（長度），而不是圓餅圖（角度）。圓餅圖不是禁圖：類別少、只問粗略占比時可用；要比較、排序、看差距，長條圖勝出。</p>
+
+    <h2>眼力挑戰：五種編碼小遊戲</h2>
+    <p>課堂小遊戲共五回合，依序用角度、色彩深淺、面積、長度、位置呈現甲、乙、丙三個數值（滿分 100 分），每回合隨機換一組新數據，數值範圍、間距與倍數都不固定，不能用上一回合推測這一回合；編碼名稱揭曉時才公布。每回合三個任務：</p>
+    <ol>
+      <li><b>比較大小</b>：由大到小依序點出甲、乙、丙（40 分）</li>
+      <li><b>猜差幾倍</b>：最大的是最小的幾倍（30 分）</li>
+      <li><b>猜實際數值</b>：三個分數各是多少（30 分）</li>
+    </ol>
+    <p>揭曉後對照你的猜測與實際數值。體會三件事：排序只要分出先後，多數編碼都做得到；估倍數時，角度、面積、色彩深淺開始失真；猜精確數值需要共同尺度與刻度，位置與長度明顯佔優勢。先問問題要讀到多精確，再選編碼；圖表應附數值標籤或 tooltip，不要讓讀者用眼睛猜數值。</p>
+    <p>注意：小遊戲每回合數據不同、每種編碼只有一題，個人分數有運氣成分，不能當作證據；編碼準確度的結論來自 Cleveland &amp; McGill（1984）的實驗。簡報第 3 頁每次開啟與按「換一組數據重玩」都會重新隨機產生五回合的數值。</p>
+
+    <h2>長條圖適用情境</h2>
+    <ul>
+      <li><b>類別比較</b>：不同種類的數值誰大誰小，例如各來源地區票房</li>
+      <li><b>排序</b>：依數值由大到小排列，讀者一眼看出名次；依什麼排，要說出理由</li>
+      <li><b>差距</b>：兩組或兩個時間點的差，例如國片占比 2023 年 15.52% → 2024 年 10.88%，下降 4.64 個百分點</li>
+      <li><b>垂直長條先看</b>：類別少（約 5 個以內）、名稱短，或年份、年級、年齡層等有先後順序時，標籤可水平完整放下，左到右也符合時間／等級的閱讀方向</li>
+      <li><b>類別多或名稱長，垂直標籤就須斜放</b>：如 7 個來源地區的「亞洲其他地區」「港陸澳地區」放不進柱寬，只能把標籤斜放約 45 度，讀者要歪頭逐字追、標籤與柱子的對應也變慢；類別再多還會重疊，或被迫縮小字級、截斷名稱。標籤需要斜放就是方向選錯的訊號——不要縮字、不要截斷，改轉水平</li>
+      <li><b>水平長條</b>：名稱在左側完整橫排，依數值由上而下排序；類別多、名稱長、要排序時用，今天的練習圖就是水平長條</li>
+      <li><b>變形</b>：棒棒糖圖減少墨水、啞鈴圖看兩點差距、坡度圖看兩點升降；堆疊與並列常用但不理想，見下一節</li>
+      <li>不適合：連續趨勢用折線圖（第 3 週）、分布用直方圖（第 4 週）、兩數值關係用散佈圖（第 4 週）</li>
+    </ul>
+
+    <h2>兩個常用但不理想的變形：堆疊與並列</h2>
+    <p><b>堆疊長條圖</b>把組成疊成一根，看得到總量與大致組成，但問題很明顯：</p>
+    <ul>
+      <li><b>只有最底層能直接比</b>：中上層每一段都懸空，起點隨下層變化，跨根比較同一項目要心算起訖，位置編碼被破壞。例如基層放美洲時，國片段 2023 年從約 63.43 億元處開始、2024 年從約 52.14 億元處開始，11.89 億對 6.75 億無法直接對齊比較</li>
+      <li><b>段數一多就碎</b>：小段擠在頂端，標籤放不下、顏色分不清</li>
+      <li><b>總量與組成互相干擾</b>：絕對堆疊看得到總量（76.58 億 → 61.98 億），組成占比要心算；100% 堆疊看組成，卻藏起總量變化</li>
+      <li><b>使用規則</b>：互動圖表應讓使用者選擇長條內項目的組成順序，把關注項目換到基層；一般靜態圖表把最重要的項目放在長條的最基層，其餘依重要性或大小往上疊。若每一段都要精確比較，拆成每個類別一張的小圖（small multiples），或改用啞鈴圖、坡度圖</li>
+    </ul>
+    <p><b>並列長條圖</b>（分組長條圖）每類並排數根，柱子數量是類別 × 數列相乘：</p>
+    <ul>
+      <li><b>眼睛跳來跳去</b>：同一數列的柱子被其他數列隔開，跨類別比較要跳格找；7 個地區 × 2 年就是 14 根</li>
+      <li><b>排序兩難</b>：依哪一個數列排序？兩年名次互換時（如港陸澳與歐洲），另一年的柱子就對不齊名次</li>
+      <li><b>只有兩項時改用啞鈴圖或坡度圖</b>：一條線連兩點，差距（啞鈴）或升降方向（坡度）直接讀，不必在柱子之間跳</li>
+      <li><b>項目多時改用平行座標圖（parallel coordinates plot）</b>：每條線是一個類別，跨多個項目軸看輪廓與名次交叉；每條軸的尺度與分母要交代，線多時靠標籤、淡化次要線與互動 highlight</li>
+    </ul>
+
+    <h2>常見誤用</h2>
+    <ul>
+      <li><b>截斷軸</b>：長條不從 0 開始，差距被誇大（國片占比 15.52% 對 10.88% 本是 1.43 倍，軸從 10% 開始會畫成約 6 倍長）</li>
+      <li><b>類別太多又不排序</b>：讀者要自己找名次</li>
+      <li><b>顏色無意義</b>：每根不同色卻不代表任何變項；有意義的用法是只標示重點</li>
+      <li><b>單位混淆</b>：票房金額與觀影人次是不同欄位，票價不同，差距比例會不同</li>
+      <li><b>雙軸長條圖</b>：兩種單位硬塞同一張圖、左右各一條軸，柱高沒有共同尺度；調整任一軸的上限，就能讓任一組柱子看起來更高，結論隨刻度翻盤，讀者還要猜哪根對哪條軸。<b>不可使用雙軸長條圖</b>——改拆成上下兩張小圖共用類別軸，或把兩者換算成同一尺度（占比、或以某年為 100 的指數），只想看變化就直接標數字</li>
+      <li><b>標題只寫主題不寫結論</b>：「各來源地區票房」是主題；「美洲過半，國片占比下滑」才是結論</li>
+    </ul>
+
+    <h2>Vega-Lite 五分鐘</h2>
+    <p>一張圖就是一份 JSON 規格，你只填三個地方：</p>
+    <ul>
+      <li><code>data</code>：資料放哪裡</li>
+      <li><code>mark</code>：用什麼圖形，<code>bar</code> 是長條</li>
+      <li><code>encoding</code>：哪個欄位對到 x、y、顏色、排序（<code>"sort": "-x"</code> 就是依數值由大到小）</li>
+    </ul>
+    <p>其餘尺度、軸、tooltip 由 Agent 補，你負責檢查欄位與排序有沒有被偷換。教師範本已含載入失敗提示：圖表程式庫載入失敗時頁面會顯示說明，不會只剩空白。</p>
+
+    <h2>練習資料：台灣電影市場來源地區</h2>
+    <p>2023–2024 年 7 個來源地區的票房、觀影人次與占比。美洲 2023 年占 59.39%、2024 年 54.66%；中華民國（國片）15.52% 降到 10.88%；亞洲其他地區 23.43% 升到 29.46%。依票房金額與依觀影人次排序，兩年名次順序相同，但差距比例不同——金額與人次是不同指標，寫結論前先說清楚用哪一個。</p>
+    <div class="tbl-wrap"><table>
+      <tr><th>年度</th><th>來源地區</th><th class="num">票房收入（新台幣元）</th><th class="num">觀影人次</th><th class="num">票房占比</th></tr>
+      <tr><td>2023</td><td>美洲</td><td class="num">4,548,101,541</td><td class="num">16,853,650</td><td class="num">59.39%</td></tr>
+      <tr><td>2023</td><td>亞洲其他地區</td><td class="num">1,794,528,770</td><td class="num">6,981,610</td><td class="num">23.43%</td></tr>
+      <tr><td>2023</td><td>中華民國</td><td class="num">1,188,875,436</td><td class="num">4,871,931</td><td class="num">15.52%</td></tr>
+      <tr><td>2023</td><td>歐洲</td><td class="num">82,776,801</td><td class="num">351,214</td><td class="num">1.08%</td></tr>
+      <tr><td>2023</td><td>港陸澳地區</td><td class="num">42,997,383</td><td class="num">80,172 ⚠</td><td class="num">0.56%</td></tr>
+      <tr><td>2023</td><td>非洲</td><td class="num">433,484</td><td class="num">2,009</td><td class="num">0.01%</td></tr>
+      <tr><td>2023</td><td>大洋洲</td><td class="num">131,314</td><td class="num">747</td><td class="num">0.00%</td></tr>
+      <tr><td>2024</td><td>美洲</td><td class="num">3,387,707,888</td><td class="num">12,355,215</td><td class="num">54.66%</td></tr>
+      <tr><td>2024</td><td>亞洲其他地區</td><td class="num">1,826,122,000</td><td class="num">6,691,064</td><td class="num">29.46%</td></tr>
+      <tr><td>2024</td><td>中華民國</td><td class="num">674,661,737</td><td class="num">2,629,677</td><td class="num">10.88%</td></tr>
+      <tr><td>2024</td><td>港陸澳地區</td><td class="num">218,261,973</td><td class="num">865,615</td><td class="num">3.52%</td></tr>
+      <tr><td>2024</td><td>歐洲</td><td class="num">86,306,938</td><td class="num">356,785</td><td class="num">1.39%</td></tr>
+      <tr><td>2024</td><td>大洋洲</td><td class="num">5,118,753</td><td class="num">21,584</td><td class="num">0.08%</td></tr>
+      <tr><td>2024</td><td>非洲</td><td class="num">81,260</td><td class="num">368</td><td class="num">0.00%</td></tr>
+    </table></div>
+    <p><b>注意陷阱</b>：2023 年港陸澳觀影人次 80,172 與總數對不起來（各地區加總比總計少 100,000），推算平均票價約 536 元，明顯異常（其他地區約 176–270 元）。原始值保留不改，引用時要註明；發現異常應回來源查證、記錄，不可自行「修正」成看起來合理的數字。這是第 2–4 週教學練習資料，不得直接當專題資料集繳交。</p>
+    <p>來源：文化內容策進院《2024 年臺灣文化內容產業調查報告》表 2-14，整理自映演業依電影法提供予文化部影視及流行音樂產業局之票房資料；擷取日期 2026-12-14。年度市場資料，含跨年度與重新上映影片，已扣除影展電影片。占比分母為該年度全台總票房。</p>
+
+    <h2>本週實作</h2>
+    <p>固定提示卡（只貼一次，不開放自由追問；產出用驗收問題逐項檢查後才可採用）：</p>
+    <blockquote>這是 2023–2024 年台灣電影市場依來源地區的票房與觀影人次 CSV。請提出兩種排序長條圖設計：一種依票房金額、一種依觀影人次，並指出兩種排名的差異與誤導風險。不要改動任何數字，引用數字時標明年度與地區。同時生成可直接打開的 Muse 空間版本，讓我看到渲染後的圖並實際操作互動；附 Vega-Lite 規格供我檢查欄位與尺度。檔案預覽只顯示程式碼，不算完成。</blockquote>
+    <ol>
+      <li>比較兩種排序設計（依票房金額、依觀影人次），指出排名差異與誤導風險</li>
+      <li>選一種做成排序長條圖，標題寫結論，軸與單位清楚</li>
+      <li><b>驗收三問</b>：圖真的渲染嗎？互動實際操作過嗎？抽查兩個數字對得回 CSV 嗎？</li>
+      <li>上傳個人 repo 的 <code>week02/</code>，首頁加上連結，確認 GitHub Pages 能打開</li>
+    </ol>
+    <p>Muse 空間作課堂預覽與驗收，正式繳交以 GitHub repo 與 Pages 連結為準。</p>
+
+    <h2>本週作業</h2>
+    <ul>
+      <li><code>week02/</code> 比較圖頁面（Pages 連結可打開）</li>
+      <li>Vega-Lite 規格與選圖理由：為什麼用長條、為什麼這樣排序、不能宣稱什麼</li>
+    </ul>
+    <p>評量看點：排序有理由、軸與單位清楚、標題說出結論。</p>
+  </article>
+</div>
+
+<!-- ===================== OVERVIEW ===================== -->
+<div class="overview" id="overview" role="dialog" aria-label="投影片總覽">
+  <button class="tool-btn ov-close" id="overviewClose">關閉 ✕</button>
+  <h2>投影片總覽</h2>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script type="text/plain" id="handoutMd"># 第 2 週講義｜視覺編碼與長條圖：比較與排序
+
+AI Agent 資訊圖表方法學課程
+
+## 本週目標
+
+理解位置、長度、面積、角度、色彩等視覺編碼的準確度差異；能用長條圖做類別比較與排序，並說出排序理由；第一次用 Vega-Lite 規格指揮 Agent 生圖，作品發佈到個人課程 repo 的 week02/。
+
+本週流程（100 分鐘）：視覺編碼原理 0–35 分鐘（含本週目標 0–5 分鐘，眼力挑戰小遊戲與討論）→ 長條圖適用情境 35–55 分鐘 → 好壞案例 55–75 分鐘（四個案例先猜再公布）→ Vega-Lite 五分鐘 75–80 分鐘 → 實作 80–95 分鐘（先探索練習資料，再完成排序長條圖初版）→ 同儕互看 95–100 分鐘。
+
+## 視覺編碼：眼睛讀什麼最準
+
+視覺編碼是把數值對應到圖形屬性。Cleveland & McGill（1984）的實驗顯示，位置判斷比角度判斷準確約兩倍。實務排序大致是：位置與長度最準，其次面積，角度與體積最容易讀錯，色彩適合分組不適合讀數值。
+
+這就是為什麼比較數值優先用長條圖（長度），而不是圓餅圖（角度）。圓餅圖不是禁圖：類別少、只問粗略占比時可用；要比較、排序、看差距，長條圖勝出。
+
+## 眼力挑戰：五種編碼小遊戲
+
+課堂小遊戲共五回合，依序用角度、色彩深淺、面積、長度、位置呈現甲、乙、丙三個數值（滿分 100 分），每回合隨機換一組新數據，數值範圍、間距與倍數都不固定，不能用上一回合推測這一回合；編碼名稱揭曉時才公布。每回合三個任務：
+
+1. 比較大小：由大到小依序點出甲、乙、丙（40 分）
+2. 猜差幾倍：最大的是最小的幾倍（30 分）
+3. 猜實際數值：三個分數各是多少（30 分）
+
+揭曉後對照你的猜測與實際數值。體會三件事：排序只要分出先後，多數編碼都做得到；估倍數時，角度、面積、色彩深淺開始失真；猜精確數值需要共同尺度與刻度，位置與長度明顯佔優勢。先問問題要讀到多精確，再選編碼；圖表應附數值標籤或 tooltip，不要讓讀者用眼睛猜數值。
+
+注意：小遊戲每回合數據不同、每種編碼只有一題，個人分數有運氣成分，不能當作證據；編碼準確度的結論來自 Cleveland & McGill（1984）的實驗。簡報第 3 頁每次開啟與按「換一組數據重玩」都會重新隨機產生五回合的數值。
+
+## 長條圖適用情境
+
+- 類別比較：不同種類的數值誰大誰小，例如各來源地區票房
+- 排序：依數值由大到小排列，讀者一眼看出名次；依什麼排，要說出理由
+- 差距：兩組或兩個時間點的差，例如國片占比 2023 年 15.52% → 2024 年 10.88%，下降 4.64 個百分點
+- 垂直長條先看：類別少（約 5 個以內）、名稱短，或年份、年級、年齡層等有先後順序時，標籤可水平完整放下，左到右也符合時間／等級的閱讀方向
+- 類別多或名稱長，垂直標籤就須斜放：如 7 個來源地區的「亞洲其他地區」「港陸澳地區」放不進柱寬，只能把標籤斜放約 45 度，讀者要歪頭逐字追、標籤與柱子的對應也變慢；類別再多還會重疊，或被迫縮小字級、截斷名稱。標籤需要斜放就是方向選錯的訊號——不要縮字、不要截斷，改轉水平
+- 水平長條：名稱在左側完整橫排，依數值由上而下排序；類別多、名稱長、要排序時用，今天的練習圖就是水平長條
+- 變形：棒棒糖圖減少墨水、啞鈴圖看兩點差距、坡度圖看兩點升降；堆疊與並列常用但不理想，見下一節
+- 不適合：連續趨勢用折線圖（第 3 週）、分布用直方圖（第 4 週）、兩數值關係用散佈圖（第 4 週）
+
+## 兩個常用但不理想的變形：堆疊與並列
+
+堆疊長條圖把組成疊成一根，看得到總量與大致組成，但問題很明顯：
+
+- 只有最底層能直接比：中上層每一段都懸空，起點隨下層變化，跨根比較同一項目要心算起訖，位置編碼被破壞。例如基層放美洲時，國片段 2023 年從約 63.43 億元處開始、2024 年從約 52.14 億元處開始，11.89 億對 6.75 億無法直接對齊比較
+- 段數一多就碎：小段擠在頂端，標籤放不下、顏色分不清
+- 總量與組成互相干擾：絕對堆疊看得到總量（76.58 億 → 61.98 億），組成占比要心算；100% 堆疊看組成，卻藏起總量變化
+- 使用規則：互動圖表應讓使用者選擇長條內項目的組成順序，把關注項目換到基層；一般靜態圖表把最重要的項目放在長條的最基層，其餘依重要性或大小往上疊。若每一段都要精確比較，拆成每個類別一張的小圖（small multiples），或改用啞鈴圖、坡度圖
+
+並列長條圖（分組長條圖）每類並排數根，柱子數量是類別 × 數列相乘：
+
+- 眼睛跳來跳去：同一數列的柱子被其他數列隔開，跨類別比較要跳格找；7 個地區 × 2 年就是 14 根
+- 排序兩難：依哪一個數列排序？兩年名次互換時（如港陸澳與歐洲），另一年的柱子就對不齊名次
+- 只有兩項時改用啞鈴圖或坡度圖：一條線連兩點，差距（啞鈴）或升降方向（坡度）直接讀，不必在柱子之間跳
+- 項目多時改用平行座標圖（parallel coordinates plot）：每條線是一個類別，跨多個項目軸看輪廓與名次交叉；每條軸的尺度與分母要交代，線多時靠標籤、淡化次要線與互動 highlight
+
+## 常見誤用
+
+- 截斷軸：長條不從 0 開始，差距被誇大（國片占比 15.52% 對 10.88% 本是 1.43 倍，軸從 10% 開始會畫成約 6 倍長）
+- 類別太多又不排序：讀者要自己找名次
+- 顏色無意義：每根不同色卻不代表任何變項；有意義的用法是只標示重點
+- 單位混淆：票房金額與觀影人次是不同欄位，票價不同，差距比例會不同
+- 雙軸長條圖：兩種單位硬塞同一張圖、左右各一條軸，柱高沒有共同尺度；調整任一軸的上限，就能讓任一組柱子看起來更高，結論隨刻度翻盤，讀者還要猜哪根對哪條軸。不可使用雙軸長條圖——改拆成上下兩張小圖共用類別軸，或把兩者換算成同一尺度（占比、或以某年為 100 的指數），只想看變化就直接標數字
+- 標題只寫主題不寫結論：「各來源地區票房」是主題；「美洲過半，國片占比下滑」才是結論
+
+## Vega-Lite 五分鐘
+
+一張圖就是一份 JSON 規格，你只填三個地方：
+
+- data：資料放哪裡
+- mark：用什麼圖形，bar 是長條
+- encoding：哪個欄位對到 x、y、顏色、排序（"sort": "-x" 就是依數值由大到小）
+
+其餘尺度、軸、tooltip 由 Agent 補，你負責檢查欄位與排序有沒有被偷換。教師範本已含載入失敗提示：圖表程式庫載入失敗時頁面會顯示說明，不會只剩空白。
+
+## 練習資料：台灣電影市場來源地區
+
+2023–2024 年 7 個來源地區的票房、觀影人次與占比。美洲 2023 年占 59.39%、2024 年 54.66%；中華民國（國片）15.52% 降到 10.88%；亞洲其他地區 23.43% 升到 29.46%。依票房金額與依觀影人次排序，兩年名次順序相同，但差距比例不同——金額與人次是不同指標，寫結論前先說清楚用哪一個。
+
+| 年度 | 來源地區 | 票房收入（新台幣元） | 觀影人次 | 票房占比 |
+|---|---|---:|---:|---:|
+| 2023 | 美洲 | 4,548,101,541 | 16,853,650 | 59.39% |
+| 2023 | 亞洲其他地區 | 1,794,528,770 | 6,981,610 | 23.43% |
+| 2023 | 中華民國 | 1,188,875,436 | 4,871,931 | 15.52% |
+| 2023 | 歐洲 | 82,776,801 | 351,214 | 1.08% |
+| 2023 | 港陸澳地區 | 42,997,383 | 80,172 ⚠ | 0.56% |
+| 2023 | 非洲 | 433,484 | 2,009 | 0.01% |
+| 2023 | 大洋洲 | 131,314 | 747 | 0.00% |
+| 2024 | 美洲 | 3,387,707,888 | 12,355,215 | 54.66% |
+| 2024 | 亞洲其他地區 | 1,826,122,000 | 6,691,064 | 29.46% |
+| 2024 | 中華民國 | 674,661,737 | 2,629,677 | 10.88% |
+| 2024 | 港陸澳地區 | 218,261,973 | 865,615 | 3.52% |
+| 2024 | 歐洲 | 86,306,938 | 356,785 | 1.39% |
+| 2024 | 大洋洲 | 5,118,753 | 21,584 | 0.08% |
+| 2024 | 非洲 | 81,260 | 368 | 0.00% |
+
+注意陷阱：2023 年港陸澳觀影人次 80,172 與總數對不起來（各地區加總比總計少 100,000），推算平均票價約 536 元，明顯異常（其他地區約 176–270 元）。原始值保留不改，引用時要註明；發現異常應回來源查證、記錄，不可自行「修正」成看起來合理的數字。這是第 2–4 週教學練習資料，不得直接當專題資料集繳交。
+
+來源：文化內容策進院《2024 年臺灣文化內容產業調查報告》表 2-14，整理自映演業依電影法提供予文化部影視及流行音樂產業局之票房資料；擷取日期 2026-12-14。年度市場資料，含跨年度與重新上映影片，已扣除影展電影片。占比分母為該年度全台總票房。
+
+## 本週實作
+
+固定提示卡（只貼一次，不開放自由追問；產出用驗收問題逐項檢查後才可採用）：
+
+> 這是 2023–2024 年台灣電影市場依來源地區的票房與觀影人次 CSV。請提出兩種排序長條圖設計：一種依票房金額、一種依觀影人次，並指出兩種排名的差異與誤導風險。不要改動任何數字，引用數字時標明年度與地區。同時生成可直接打開的 Muse 空間版本，讓我看到渲染後的圖並實際操作互動；附 Vega-Lite 規格供我檢查欄位與尺度。檔案預覽只顯示程式碼，不算完成。
+
+1. 比較兩種排序設計（依票房金額、依觀影人次），指出排名差異與誤導風險
+2. 選一種做成排序長條圖，標題寫結論，軸與單位清楚
+3. 驗收三問：圖真的渲染嗎？互動實際操作過嗎？抽查兩個數字對得回 CSV 嗎？
+4. 上傳個人 repo 的 week02/，首頁加上連結，確認 GitHub Pages 能打開
+
+Muse 空間作課堂預覽與驗收，正式繳交以 GitHub repo 與 Pages 連結為準。
+
+## 本週作業
+
+- week02/ 比較圖頁面（Pages 連結可打開）
+- Vega-Lite 規格與選圖理由：為什麼用長條、為什麼這樣排序、不能宣稱什麼
+
+評量看點：排序有理由、軸與單位清楚、標題說出結論。
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var track=document.getElementById('track'), slides=track.children, total=slides.length, cur=0;
+  var counter=document.getElementById('counter'), bar=document.getElementById('progressBar');
+  var prev=document.getElementById('prevBtn'), next=document.getElementById('nextBtn');
+  var notesText=document.getElementById('notesText');
+
+  function go(i){
+    cur=Math.max(0,Math.min(total-1,i));
+    for(var j=0;j<total;j++) slides[j].classList.toggle('active',j===cur);
+    counter.textContent=(cur+1)+' / '+total;
+    bar.style.width=((cur+1)/total*100)+'%';
+    prev.disabled=cur===0; next.disabled=cur===total-1;
+    notesText.textContent=slides[cur].getAttribute('data-note')||'';
+    window.scrollTo(0,0);
+  }
+  prev.addEventListener('click',function(){go(cur-1)});
+  next.addEventListener('click',function(){go(cur+1)});
+  document.addEventListener('keydown',function(e){
+    if(document.getElementById('handoutView').classList.contains('open'))return;
+    if(e.target&&e.target.closest&&
+       e.target.closest('input,button,select,textarea')&&e.key!=='Escape')return;
+    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1)}
+    else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}
+    else if(e.key==='Home'){go(0)} else if(e.key==='End'){go(total-1)}
+    else if(e.key==='Escape'){document.getElementById('overview').classList.remove('open')}
+  });
+  var tx=null, vp=document.getElementById('viewport');
+  vp.addEventListener('touchstart',function(e){
+    tx=(e.target.closest&&e.target.closest('input,button,select,textarea,a'))?
+      null:e.touches[0].clientX;
+  },{passive:true});
+  vp.addEventListener('touchend',function(e){
+    if(tx===null)return; var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48) go(cur+(dx<0?1:-1));
+  },{passive:true});
+
+  /* overview */
+  var ov=document.getElementById('overview'), grid=document.getElementById('ovGrid');
+  for(var i=0;i<total;i++)(function(i){
+    var b=document.createElement('button'); b.className='ov-card';
+    b.innerHTML='<span class="no">'+(i+1)+'</span><span class="t"></span>';
+    b.querySelector('.t').textContent=slides[i].getAttribute('data-title');
+    b.addEventListener('click',function(){ov.classList.remove('open');go(i)});
+    grid.appendChild(b);
+  })(i);
+  document.getElementById('overviewBtn').addEventListener('click',function(){ov.classList.add('open')});
+  document.getElementById('overviewClose').addEventListener('click',function(){ov.classList.remove('open')});
+
+  /* notes toggle */
+  var notesBtn=document.getElementById('notesBtn'), notes=document.getElementById('notes');
+  notesBtn.addEventListener('click',function(){
+    var open=notes.classList.toggle('open');
+    notesBtn.setAttribute('aria-pressed',open?'true':'false');
+  });
+
+  /* mode switch */
+  var modeDeck=document.getElementById('modeDeck'), modeHandout=document.getElementById('modeHandout');
+  function setMode(handout){
+    document.getElementById('deckView').style.display=handout?'none':'';
+    document.getElementById('handoutView').classList.toggle('open',handout);
+    modeDeck.setAttribute('aria-pressed',handout?'false':'true');
+    modeHandout.setAttribute('aria-pressed',handout?'true':'false');
+    notesBtn.style.display=handout?'none':'';
+    document.getElementById('overviewBtn').style.display=handout?'none':'';
+    window.scrollTo(0,0);
+  }
+  modeDeck.addEventListener('click',function(){setMode(false)});
+  modeHandout.addEventListener('click',function(){setMode(true)});
+
+  /* clipboard helper */
+  function copyText(text,msgEl){
+    function done(){msgEl.textContent='已複製 ✓';setTimeout(function(){msgEl.textContent=''},2500)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){msgEl.textContent='複製失敗，請手動選取'});
+    } else msgEl.textContent='此瀏覽器不支援複製，請手動選取';
+  }
+
+  /* handout download / copy */
+  var md=document.getElementById('handoutMd').textContent.trim()+'\n';
+  document.getElementById('downloadMd').addEventListener('click',function(){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+    a.download='week02-handout.md'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  });
+  document.getElementById('copyMd').addEventListener('click',function(){
+    copyText(md,document.getElementById('copyMsg'));
+  });
+  document.getElementById('copyPrompt').addEventListener('click',function(){
+    copyText(document.getElementById('promptText').textContent.trim(),
+             document.getElementById('copyPromptMsg'));
+  });
+
+  function detail(el,title,def,take){
+    el.innerHTML='<h3></h3><p class="def"></p><p class="take"></p>';
+    el.querySelector('h3').textContent=title;
+    el.querySelector('.def').textContent=def;
+    el.querySelector('.take').textContent=take;
+  }
+  function makeTabs(boxId,items,onPick){
+    var box=document.getElementById(boxId), btns=[];
+    items.forEach(function(it,i){
+      var b=document.createElement('button'); b.textContent=it.tab;
+      b.setAttribute('aria-pressed',i===0?'true':'false');
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+        b.setAttribute('aria-pressed','true'); onPick(it);
+      });
+      box.appendChild(b); btns.push(b);
+    });
+    onPick(items[0]);
+    return btns;
+  }
+  function segWire(segId,onPick){
+    var seg=document.getElementById(segId), btns=seg.querySelectorAll('button');
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+        b.setAttribute('aria-pressed','true'); onPick(b.getAttribute('data-v'));
+      });
+    });
+  }
+
+  /* ---------- practice data: week2-comparison.csv (2023–2024) ---------- */
+  var FILM={
+    '2023':[
+      {region:'中華民國',box:1188875436,adm:4871931,share:15.52},
+      {region:'港陸澳地區',box:42997383,adm:80172,share:0.56},
+      {region:'亞洲其他地區',box:1794528770,adm:6981610,share:23.43},
+      {region:'歐洲',box:82776801,adm:351214,share:1.08},
+      {region:'美洲',box:4548101541,adm:16853650,share:59.39},
+      {region:'大洋洲',box:131314,adm:747,share:0.00},
+      {region:'非洲',box:433484,adm:2009,share:0.01}
+    ],
+    '2024':[
+      {region:'中華民國',box:674661737,adm:2629677,share:10.88},
+      {region:'港陸澳地區',box:218261973,adm:865615,share:3.52},
+      {region:'亞洲其他地區',box:1826122000,adm:6691064,share:29.46},
+      {region:'歐洲',box:86306938,adm:356785,share:1.39},
+      {region:'美洲',box:3387707888,adm:12355215,share:54.66},
+      {region:'大洋洲',box:5118753,adm:21584,share:0.08},
+      {region:'非洲',box:81260,adm:368,share:0.00}
+    ]
+  };
+  var REGION_COLORS={'美洲':'#274690','亞洲其他地區':'#1e6f63','中華民國':'#c33c2a',
+    '港陸澳地區':'#b07d2b','歐洲':'#6b7f9e','大洋洲':'#a3b18a','非洲':'#c9a227'};
+  function fmtInt(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+  function fmtBox(v){
+    if(v>=1e8) return (v/1e8).toFixed(2)+' 億元';
+    return fmtInt(Math.round(v/1e4))+' 萬元';
+  }
+  function fmtAdm(v){
+    if(v>=1e4) return (v/1e4).toFixed(1)+' 萬人次';
+    return fmtInt(v)+' 人次';
+  }
+  function sortedBy(year,key){
+    return FILM[year].slice().sort(function(a,b){return b[key]-a[key]});
+  }
+
+  /* ---------- slide 3: encoding game ---------- */
+  var GAME_LABELS=['甲','乙','丙'];
+  var GAME_ROUNDS=[
+    {enc:'角度',values:null,
+     lesson:'扇形角度最難估比例：圓餅圖適合粗看占比，不適合比較差距。'},
+    {enc:'色彩深淺',values:null,
+     lesson:'深淺只能分出粗略等級：色彩適合分組與標示重點，不適合讀數值。'},
+    {enc:'面積',values:null,
+     lesson:'眼睛容易低估面積差距：氣泡圖只適合粗看第三個變項，不要拿來排名。'},
+    {enc:'長度',values:null,
+     lesson:'從同一起點比長短，又快又準——長條圖就是靠它，前提是軸從 0 開始。'},
+    {enc:'位置',values:null,
+     lesson:'沿共同尺度讀位置最準：點圖、散佈圖、森林圖都靠它。'}
+  ];
+  var game={round:0,step:1,picks:[],ratioGuess:2,valueGuess:[50,50,50],
+            results:[],total:0,finished:false};
+  var gameStage=document.getElementById('gameStage'),
+      gamePanel=document.getElementById('gamePanel'),
+      roundDots=document.getElementById('roundDots'),
+      gameScore=document.getElementById('gameScore');
+
+  function gameValues(){return GAME_ROUNDS[game.round].values}
+  function orderOf(vals){
+    return vals.map(function(v,i){return i}).sort(function(a,b){return vals[b]-vals[a]});
+  }
+  function orderText(idxs){
+    return idxs.map(function(i){return GAME_LABELS[i]}).join(' ＞ ');
+  }
+  /* 每局從六種數值型態抽五種、打亂對應編碼，甲乙丙順序也不重複：
+     各回合的範圍、間距、倍數都不固定，不能用前一兩回合推測後面。
+     型態以 [最小值範圍, 第一間距範圍, 第二間距範圍] 表示（排序後）。 */
+  var GAME_SHAPES=[
+    {lo:[12,20],g1:[10,17],g2:[10,17]},   /* 低分群 */
+    {lo:[52,63],g1:[10,15],g2:[10,15]},   /* 高分群 */
+    {lo:[14,23],g1:[20,29],g2:[20,29]},   /* 寬差距 */
+    {lo:[20,34],g1:[9,14], g2:[24,34]},   /* 一高突出 */
+    {lo:[13,24],g1:[24,34],g2:[9,14]},    /* 一低突出 */
+    {lo:[34,48],g1:[9,14], g2:[9,14]}     /* 中段窄距 */
+  ];
+  var GAME_PERMS=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  function randInt(range){
+    return range[0]+Math.floor(Math.random()*(range[1]-range[0]+1));
+  }
+  function shuffled(arr){
+    var a=arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;
+    }
+    return a;
+  }
+  function randomSorted(shape){
+    for(var tries=0;tries<200;tries++){
+      var lo=randInt(shape.lo),
+          mid=lo+randInt(shape.g1),
+          hi=mid+randInt(shape.g2),
+          ratio=hi/lo;
+      /* 間距至少 9 分才分得出大小；倍數留在滑桿 1–4 倍內且不貼邊 */
+      if(hi<=94&&ratio>=1.25&&ratio<=3.6) return [lo,mid,hi];
+    }
+    return [18,41,67];
+  }
+  function assignGameValues(){
+    var shapes=shuffled(GAME_SHAPES).slice(0,GAME_ROUNDS.length);
+    var perms=shuffled(GAME_PERMS).slice(0,GAME_ROUNDS.length);
+    var used=[];
+    GAME_ROUNDS.forEach(function(round,i){
+      var sorted=randomSorted(shapes[i]);
+      /* 避免兩回合數值太接近、看起來像同一組 */
+      for(var tries=0;tries<50&&used.some(function(u){
+            return u.every(function(v,k){return Math.abs(v-sorted[k])<=5});
+          });tries++){
+        sorted=randomSorted(shapes[i]);
+      }
+      used.push(sorted);
+      var vals=[0,0,0];
+      perms[i].forEach(function(rank,pos){vals[pos]=sorted[rank]});
+      round.values=vals;
+    });
+  }
+
+  function renderGameHead(){
+    roundDots.innerHTML=GAME_ROUNDS.map(function(r,i){
+      var cls=game.finished||i<game.round?'done':(i===game.round?'on':'');
+      return '<span class="'+cls+'">'+(i+1)+'</span>';
+    }).join('');
+    gameScore.textContent=game.total;
+  }
+
+  function valLine(i,reveal){
+    var vals=gameValues(),mx=Math.max.apply(null,vals);
+    if(!reveal) return '<div class="g-val"></div>';
+    return '<div class="g-val">'+vals[i]+' 分'+(vals[i]===mx?'（最大）':'')+'</div>';
+  }
+  function itemsHTML(inner,reveal){
+    return '<div class="g-items">'+GAME_LABELS.map(function(lab,i){
+      return '<div class="g-item">'+inner(i)+
+        '<div class="g-lab">'+lab+'</div>'+valLine(i,reveal)+'</div>';
+    }).join('')+'</div>';
+  }
+  function rowsHTML(inner,reveal){
+    var vals=gameValues();
+    return '<div class="g-rows">'+GAME_LABELS.map(function(lab,i){
+      return '<div class="g-row"><span class="g-lab">'+lab+'</span>'+
+        '<span class="g-track">'+inner(i)+'</span>'+
+        '<span class="g-val">'+(reveal?vals[i]+' 分':'')+'</span></div>';
+    }).join('')+
+    '<div class="g-axis-lab"><span></span><span class="scale">'+
+    '<span style="left:0">0</span><span style="left:50%">50</span>'+
+    '<span style="left:100%">100 分</span></span><span></span></div></div>';
+  }
+  function renderGameStage(reveal){
+    var vals=gameValues(),enc=GAME_ROUNDS[game.round].enc,html='';
+    if(enc==='角度'){
+      html=itemsHTML(function(i){
+        var a=vals[i]/100*2*Math.PI,x=50+46*Math.sin(a),y=50-46*Math.cos(a);
+        return '<svg class="g-pie" viewBox="0 0 100 100" role="img" aria-label="'+
+          GAME_LABELS[i]+' 的扇形圖"><circle cx="50" cy="50" r="46" fill="var(--indigo-soft)"/>'+
+          '<path d="M50 50 L50 4 A46 46 0 '+(vals[i]>50?1:0)+' 1 '+
+          x.toFixed(1)+' '+y.toFixed(1)+' Z" fill="var(--indigo)"/></svg>';
+      },reveal)+'<p class="g-ref-note">每個圓是滿分 100 分，塗色扇形占多少？</p>';
+    }else if(enc==='色彩深淺'){
+      html=itemsHTML(function(i){
+        return '<div class="g-swatch" style="opacity:'+(vals[i]/100).toFixed(2)+'"></div>';
+      },reveal)+'<div class="g-gradient"></div>'+
+        '<div class="g-grad-lab"><span>0 分</span><span>100 分</span></div>'+
+        '<p class="g-ref-note">顏色越深，分數越高——對照下方色階猜猜看。</p>';
+    }else if(enc==='面積'){
+      html=itemsHTML(function(i){
+        var f=(Math.sqrt(vals[i])/10).toFixed(3);
+        return '<div class="g-area-wrap"><span class="g-area-ref"></span>'+
+          '<span class="g-area-fill" style="width:calc(var(--area-max)*'+f+
+          ');height:calc(var(--area-max)*'+f+')"></span></div>';
+      },reveal)+'<p class="g-ref-note">虛線圓是滿分 100 分，實心圓的面積占多少？</p>';
+    }else if(enc==='長度'){
+      html=rowsHTML(function(i){
+        return '<span class="g-bar-bg"></span><span class="g-bar" style="width:'+vals[i]+'%"></span>';
+      },reveal);
+    }else{ /* 位置 */
+      html=rowsHTML(function(i){
+        return '<span class="g-axis"></span>'+
+          '<span class="g-tick" style="left:0"></span>'+
+          '<span class="g-tick" style="left:50%"></span>'+
+          '<span class="g-tick" style="left:100%"></span>'+
+          '<span class="g-dot" style="left:'+vals[i]+'%"></span>';
+      },reveal);
+    }
+    gameStage.innerHTML=html;
+  }
+
+  function stepperHTML(){
+    var names=['1 比較大小','2 猜差幾倍','3 猜實際數值'];
+    return '<div class="stepper">'+names.map(function(n,i){
+      var cls=game.step===i+1?'on':(game.step>i+1?'done':'');
+      return '<span class="'+cls+'">'+n+'</span>';
+    }).join('')+'</div>';
+  }
+  function roundHead(){
+    return '<p style="margin:0 0 .2rem"><b>第 '+(game.round+1)+' / 5 回合</b>'+
+      '（這是什麼編碼？揭曉時公布）</p>';
+  }
+
+  function renderGamePanel(){
+    if(game.step===1){
+      gamePanel.innerHTML=roundHead()+stepperHTML()+
+        '<h3>任務 1：由大到小，依序點甲、乙、丙</h3>'+
+        '<div class="rank-btns">'+GAME_LABELS.map(function(lab,i){
+          var pos=game.picks.indexOf(i);
+          return '<button data-pick="'+i+'" class="'+(pos>=0?'picked':'')+'"'+
+            (pos>=0?' disabled':'')+'>'+lab+'<small>'+
+            (pos>=0?'第 '+(pos+1)+' 大':'點我選')+'</small></button>';
+        }).join('')+'</div>'+
+        '<p class="order-line">'+(game.picks.length?
+          '你的排序：<b>'+orderText(game.picks)+'</b>'+(game.picks.length<3?' ＞ …':''):'')+'</p>'+
+        '<div class="game-actions">'+
+        '<button class="primary-btn" id="gameNext" '+(game.picks.length<3?'disabled':'')+'>確定排序</button>'+
+        '<button class="ghost-btn" id="gameClear">重選</button></div>';
+      gamePanel.querySelectorAll('[data-pick]').forEach(function(b){
+        b.addEventListener('click',function(){
+          game.picks.push(parseInt(b.getAttribute('data-pick'),10));
+          renderGamePanel();
+        });
+      });
+      document.getElementById('gameClear').addEventListener('click',function(){
+        game.picks=[];renderGamePanel();
+      });
+      document.getElementById('gameNext').addEventListener('click',function(){
+        game.step=2;renderGamePanel();
+      });
+    }else if(game.step===2){
+      gamePanel.innerHTML=roundHead()+stepperHTML()+
+        '<h3>任務 2：最大的是最小的幾倍？</h3>'+
+        '<p>拉動滑桿，猜一個倍數。你的排序是 <b>'+orderText(game.picks)+'</b>。</p>'+
+        '<div class="ratio-line"><input type="range" id="ratioRange" min="1" max="4" step="0.1" '+
+        'value="'+game.ratioGuess+'" aria-label="猜最大與最小的倍數">'+
+        '<span class="big-readout" id="ratioRead">約 '+game.ratioGuess.toFixed(1)+' 倍</span></div>'+
+        '<div class="game-actions"><button class="primary-btn" id="gameNext">確定倍數</button></div>';
+      var rr=document.getElementById('ratioRange');
+      rr.addEventListener('input',function(){
+        game.ratioGuess=parseFloat(rr.value);
+        document.getElementById('ratioRead').textContent='約 '+game.ratioGuess.toFixed(1)+' 倍';
+      });
+      document.getElementById('gameNext').addEventListener('click',function(){
+        game.step=3;renderGamePanel();
+      });
+    }else if(game.step===3){
+      gamePanel.innerHTML=roundHead()+stepperHTML()+
+        '<h3>任務 3：三個實際數值各是多少分？</h3>'+
+        '<p>滿分 100 分。依你的排序 <b>'+orderText(game.picks)+'</b> 與倍數 <b>約 '+
+        game.ratioGuess.toFixed(1)+' 倍</b>，拉出三個分數。</p>'+
+        GAME_LABELS.map(function(lab,i){
+          return '<div class="slider-row"><span class="g-lab">'+lab+'</span>'+
+            '<input type="range" data-val="'+i+'" min="0" max="100" step="1" value="'+
+            game.valueGuess[i]+'" aria-label="猜'+lab+'的分數">'+
+            '<span class="s-val" id="sVal'+i+'">'+game.valueGuess[i]+' 分</span></div>';
+        }).join('')+
+        '<div class="game-actions"><button class="primary-btn" id="gameNext">揭曉答案</button></div>';
+      gamePanel.querySelectorAll('[data-val]').forEach(function(r){
+        r.addEventListener('input',function(){
+          var i=parseInt(r.getAttribute('data-val'),10);
+          game.valueGuess[i]=parseInt(r.value,10);
+          document.getElementById('sVal'+i).textContent=r.value+' 分';
+        });
+      });
+      document.getElementById('gameNext').addEventListener('click',revealRound);
+    }
+  }
+
+  function revealRound(){
+    var vals=gameValues(),enc=GAME_ROUNDS[game.round].enc;
+    var trueOrder=orderOf(vals);
+    var pairs=0;
+    for(var a=0;a<3;a++)for(var b=a+1;b<3;b++){
+      var guessAB=game.picks.indexOf(a)<game.picks.indexOf(b);
+      if(guessAB===(vals[a]>vals[b]))pairs++;
+    }
+    var rankScore=Math.round(40*pairs/3);
+    var trueRatio=Math.max.apply(null,vals)/Math.min.apply(null,vals);
+    var ratioErr=Math.abs(Math.log(game.ratioGuess/trueRatio))/Math.log(2);
+    var ratioScore=Math.max(0,Math.round(30*(1-ratioErr)));
+    var mae=vals.reduce(function(s,v,i){
+      return s+Math.abs(game.valueGuess[i]-v)},0)/3;
+    var valueScore=Math.max(0,Math.round(30*(1-mae/35)));
+    var score=rankScore+ratioScore+valueScore;
+    game.results.push({enc:enc,score:score,mae:mae,
+      ratioErrPct:Math.round(Math.abs(game.ratioGuess-trueRatio)/trueRatio*100)});
+    game.total+=score;
+    renderGameHead();
+    renderGameStage(true);
+    var last=game.round===GAME_ROUNDS.length-1;
+    gamePanel.innerHTML='<div class="stepper"><span class="done">揭曉</span></div>'+
+      '<h3>第 '+(game.round+1)+' 回合揭曉：這是「'+enc+'」編碼</h3>'+
+      '<div class="score-chips"><span>排序 <b>'+rankScore+'</b> / 40</span>'+
+      '<span>倍數 <b>'+ratioScore+'</b> / 30</span>'+
+      '<span>數值 <b>'+valueScore+'</b> / 30</span>'+
+      '<span>本回合 <b>'+score+'</b> / 100</span></div>'+
+      '<p>正確排序 <b>'+orderText(trueOrder)+'</b>，你排的是 <b>'+orderText(game.picks)+'</b>'+
+      (pairs===3?'——完全正確。':'。')+'</p>'+
+      '<p>最大與最小實際差 <b>'+trueRatio.toFixed(2)+' 倍</b>，你猜約 '+
+      game.ratioGuess.toFixed(1)+' 倍。</p>'+
+      '<table class="reveal-tbl"><tr><th>項目</th><th>你猜的</th><th>實際數值</th><th>誤差</th></tr>'+
+      GAME_LABELS.map(function(lab,i){
+        return '<tr><td>'+lab+'</td><td>'+game.valueGuess[i]+' 分</td>'+
+          '<td class="true">'+vals[i]+' 分</td><td>'+
+          Math.abs(game.valueGuess[i]-vals[i])+' 分</td></tr>';
+      }).join('')+'</table>'+
+      '<p class="game-lesson">'+GAME_ROUNDS[game.round].lesson+'</p>'+
+      '<div class="game-actions"><button class="primary-btn" id="gameNext">'+
+      (last?'看總成績':'下一回合')+'</button></div>';
+    document.getElementById('gameNext').addEventListener('click',function(){
+      if(last){game.finished=true;renderSummary();}
+      else{
+        game.round++;game.step=1;game.picks=[];
+        game.ratioGuess=2;game.valueGuess=[50,50,50];
+        renderGameHead();renderGameStage(false);renderGamePanel();
+      }
+    });
+  }
+
+  function renderSummary(){
+    renderGameHead();
+    var grade=game.total>=420?'眼力與編碼都到位':
+      game.total>=340?'讀圖高手':
+      game.total>=260?'很有感覺，再接再厲':'正好體驗了為什麼要選對編碼';
+    gameStage.innerHTML='<div class="sum-head"><span class="total">'+game.total+'</span>'+
+      '<span class="grade">/ 500 分 · '+grade+'</span></div>'+
+      game.results.map(function(r){
+        return '<div class="sum-row"><span class="s-name">'+r.enc+'</span>'+
+          '<span class="s-track"><span class="s-fill" style="width:'+r.score+'%"></span></span>'+
+          '<span class="s-meta"><b>'+r.score+'</b> 分 · 數值平均誤差 '+r.mae.toFixed(1)+' 分</span></div>';
+      }).join('')+
+      '<p class="g-ref-note">每回合數據不同、每種編碼只有一題，分數有運氣成分——看的是誤差 pattern，不是排名。</p>';
+    function avgMae(names){
+      var rs=game.results.filter(function(r){return names.indexOf(r.enc)>=0});
+      return rs.reduce(function(s,r){return s+r.mae},0)/rs.length;
+    }
+    var precise=avgMae(['位置','長度']),rough=avgMae(['角度','色彩深淺','面積']);
+    var insight;
+    if(precise<rough*0.85){
+      insight='你的數值誤差在位置與長度回合（平均 '+precise.toFixed(1)+' 分）明顯小於角度、色彩、面積回合（平均 '+
+        rough.toFixed(1)+' 分）——這正是下一頁研究要說的事。';
+    }else if(precise<rough){
+      insight='你的數值誤差在位置與長度回合（平均 '+precise.toFixed(1)+' 分）略小於角度、色彩、面積回合（平均 '+
+        rough.toFixed(1)+' 分），方向與研究一致，但一題定勝負差距不大。下一頁看實驗證據。';
+    }else{
+      insight='這次你的誤差 pattern 和研究預期不完全一致：每種編碼只有一題、數據又不同，個人成績有運氣成分。下一頁看實驗怎麼量測。';
+    }
+    gamePanel.innerHTML='<h3>五回合打完，你發現了嗎？</h3><p>'+insight+'</p>'+
+      '<p>排序通常最容易，倍數與精確數值才是編碼分高下的地方。</p>'+
+      '<div class="game-actions"><button class="primary-btn" id="gameReplay">換一組數據再玩一次</button>'+
+      '<span style="color:var(--muted);font-weight:700">按「下一頁」看討論與研究證據 →</span></div>';
+    document.getElementById('gameReplay').addEventListener('click',resetGame);
+  }
+
+  function resetGame(){
+    assignGameValues();
+    game={round:0,step:1,picks:[],ratioGuess:2,valueGuess:[50,50,50],
+          results:[],total:0,finished:false};
+    renderGameHead();renderGameStage(false);renderGamePanel();
+  }
+  document.getElementById('gameReset').addEventListener('click',resetGame);
+  assignGameValues();   /* 首次開啟就隨機出題，不用固定數值 */
+  renderGameHead();renderGameStage(false);renderGamePanel();
+
+  /* ---------- slide 4: accuracy ladder ---------- */
+  var LADDER=[
+    {name:'位置',ex:'點圖、散佈圖、森林圖',acc:'最準',
+     def:'沿共同尺度比較位置，誤差最小。數值要精確比較時優先考慮。',
+     take:'第 4 週散佈圖、第 1 週森林圖，都是位置編碼。'},
+    {name:'長度',ex:'長條圖、棒棒糖圖',acc:'很準',
+     def:'從同一起點（0）比較長短，準確又直觀，類別比較與排序的主力。',
+     take:'本週主角；前提是軸從 0 開始。'},
+    {name:'面積',ex:'氣泡圖、樹狀圖',acc:'中等',
+     def:'眼睛傾向低估面積差距。適合呈現第三個變項的粗略大小，不適合精確排名。',
+     take:'第 4 週氣泡圖、第 11 週樹狀圖會再談。'},
+    {name:'角度／體積',ex:'圓餅圖、3D 長條',acc:'容易讀錯',
+     def:'角度判斷誤差約為位置的兩倍；體積（3D）更糟，還會遮擋後面的資料。',
+     take:'3D 圖表在本課直接禁用。'},
+    {name:'色彩深淺',ex:'熱圖、等值區域圖',acc:'適合分組',
+     def:'深淺讀不出比例，但顏色分組、標重點、看空間格局非常有效。',
+     take:'第 12 週專講色彩與無障礙。'}
+  ];
+  var ladderEl=document.getElementById('ladder'), ladderDetail=document.getElementById('ladderDetail');
+  var ladderBtns=[];
+  LADDER.forEach(function(it,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-pressed',i===0?'true':'false');
+    b.innerHTML='<span class="rank">'+(i+1)+'</span><span class="name"></span>'+
+      '<span class="ex"></span><span class="acc"></span>';
+    b.querySelector('.name').textContent=it.name;
+    b.querySelector('.ex').textContent=it.ex;
+    b.querySelector('.acc').textContent=it.acc;
+    b.addEventListener('click',function(){
+      ladderBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      detail(ladderDetail,'第 '+(i+1)+' 階｜'+it.name,it.def,it.take);
+    });
+    ladderEl.appendChild(b); ladderBtns.push(b);
+  });
+  ladderBtns[0].click();
+
+  /* ---------- slide 5: pie vs bar (2024 share) ---------- */
+  var pieStage=document.getElementById('pieBarStage'), pieDetail=document.getElementById('pieBarDetail');
+  function renderPieBar(kind){
+    var rows=sortedBy('2024','share');
+    if(kind==='pie'){
+      var acc=0, paths='';
+      rows.forEach(function(r){
+        var a0=acc/100*2*Math.PI; acc+=r.share;
+        var a1=acc/100*2*Math.PI;
+        if(r.share<=0) return;
+        var x0=100+96*Math.sin(a0), y0=100-96*Math.cos(a0);
+        var x1=100+96*Math.sin(a1), y1=100-96*Math.cos(a1);
+        var large=r.share>50?1:0;
+        paths+='<path d="M100 100 L'+x0.toFixed(1)+' '+y0.toFixed(1)+
+          ' A96 96 0 '+large+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+
+          REGION_COLORS[r.region]+'" stroke="var(--panel)" stroke-width="2"/>';
+      });
+      pieStage.innerHTML='<div class="pie-wrap"><svg viewBox="0 0 200 200" role="img" '+
+        'aria-label="2024 年各來源地區票房占比圓餅圖">'+paths+'</svg>'+
+        '<div class="legend">'+rows.map(function(r){
+          return '<div class="li"><span class="sw" style="background:'+REGION_COLORS[r.region]+
+            '"></span>'+r.region+'<b>'+r.share.toFixed(2)+'%</b></div>';
+        }).join('')+'</div></div>';
+      detail(pieDetail,'圓餅圖：只能粗看「美洲過半」',
+        '亞洲其他地區（29.46%）與國片（10.88%）的角度差很難估；大洋洲 0.08%、非洲 0.00% 的扇形根本看不見。占比要靠圖例數字補救，圖本身沒有在比較。',
+        '問題若是「誰大、差多少」，角度幫不了你。');
+    } else {
+      var max=rows[0].share;
+      pieStage.innerHTML='<div class="bars">'+rows.map(function(r,i){
+        return '<div class="bar-row"><span class="bl"><span class="rk">'+(i+1)+'</span>'+r.region+'</span>'+
+          '<span class="bar-track"><span class="bar-fill'+(r.region==='中華民國'?' hl':'')+
+          '" style="width:'+(r.share/max*100).toFixed(2)+'%"></span></span>'+
+          '<span class="bv">'+r.share.toFixed(2)+'%</span></div>';
+      }).join('')+'</div>';
+      detail(pieDetail,'長條圖：名次與差距一眼看清',
+        '排序後名次不用找；亞洲其他地區約為國片的 2.7 倍，長度直接說話。尾端大洋洲、非洲接近 0，標籤寫清楚即可，不必硬放大。',
+        '比較與排序，用長度不用角度。');
+    }
+  }
+  renderPieBar('pie');
+  segWire('pieSeg',renderPieBar);
+
+  /* ---------- slide 8: vertical vs horizontal (2024 share) ---------- */
+  var orientStage=document.getElementById('orientStage'),
+      orientDetail=document.getElementById('orientDetail');
+  function ovChart(rows,cap,slant){
+    var many=rows.length>5;
+    return '<div class="orient-chart"><p class="orient-cap">'+cap+'</p>'+
+      '<div class="ov-plot'+(many?' many':'')+'">'+rows.map(function(r){
+        return '<div class="ov-col"><span class="ov-val">'+r.share.toFixed(2)+'%</span>'+
+          '<div class="ov-bar'+(r.region==='中華民國'?' hl':'')+'" style="height:'+
+          Math.max(2,r.share/60*195).toFixed(1)+'px"></div></div>';
+      }).join('')+'</div>'+
+      '<div class="ov-labels'+(slant?' slant':'')+'">'+rows.map(function(r){
+        return slant?'<span><i>'+r.region+'</i></span>':'<span>'+r.region+'</span>';
+      }).join('')+'</div></div>';
+  }
+  var ORIENT=[
+    {tab:'垂直長條：類別少',title:'垂直長條：類別少、名稱短，或有先後順序',
+     def:'2024 年前三大來源地區只有 3 根柱子，「亞洲其他地區」六個字也水平完整放得下，讀起來毫不費力。年份、年級、年齡層這類有先後順序的類別同樣適合垂直：左到右就是先到後，像一條時間軸。',
+     take:'類別約 5 個以內、名稱短、或有時間／等級順序——垂直長條沒問題。',
+     render:function(){
+       orientStage.innerHTML=ovChart(sortedBy('2024','share').slice(0,3),
+         '2024 年票房占比 · 前三大來源地區（標籤<b>水平</b>放得下）',false);
+     }},
+    {tab:'垂直長條：類別多、名稱長',title:'類別一多、名稱一長，標籤只能斜放',
+     def:'同一組資料把全部 7 個來源地區放進垂直圖：「亞洲其他地區」「港陸澳地區」在柱寬內放不下，只好把標籤斜放約 45 度。讀者要歪頭逐字追，標籤對到哪一根柱子也變慢；類別再多，還會重疊，或被迫縮小字級、截斷名稱。',
+     take:'標籤需要斜放，就是方向選錯的訊號——不要縮字、不要截斷，轉成水平。',
+     render:function(){
+       orientStage.innerHTML=ovChart(sortedBy('2024','share'),
+         '2024 年票房占比 · 全部 7 個來源地區（標籤被迫<b>斜放</b>）',true);
+     }},
+    {tab:'水平長條：同一組資料',title:'水平長條：名稱橫排，排序由上而下',
+     def:'同一組 7 個來源地區轉成水平：名稱在左側完整橫排，不必斜放；依占比由大到小由上而下，名次與差距同時可讀。類別再增加只是圖變長，標籤依然清楚——今天的練習圖用水平長條，就是這個原因。',
+     take:'類別多、名稱長、要排序 → 水平；類別少、名稱短、或有時間順序 → 垂直。',
+     render:function(){
+       var rows=sortedBy('2024','share'), max=rows[0].share;
+       orientStage.innerHTML='<div class="orient-chart">'+
+         '<p class="orient-cap">2024 年票房占比 · 全部 7 個來源地區，依占比排序（標籤<b>橫排</b>）</p>'+
+         '<div class="bars">'+rows.map(function(r,i){
+           return '<div class="bar-row"><span class="bl"><span class="rk">'+(i+1)+'</span>'+r.region+'</span>'+
+             '<span class="bar-track"><span class="bar-fill'+(r.region==='中華民國'?' hl':'')+
+             '" style="width:'+(r.share/max*100).toFixed(2)+'%"></span></span>'+
+             '<span class="bv">'+r.share.toFixed(2)+'%</span></div>';
+         }).join('')+'</div></div>';
+     }}
+  ];
+  makeTabs('orientTabs',ORIENT,function(it){
+    it.render();
+    detail(orientDetail,it.title,it.def,it.take);
+  });
+
+  /* ---------- slides 9–10: stacked & grouped bars (common but flawed) ---------- */
+  function shareScale(v){return (v/60*100).toFixed(2)+'%'}
+  var SHORT_NAME={'美洲':'美洲','亞洲其他地區':'亞洲其他','中華民國':'國片',
+    '港陸澳地區':'港陸澳','歐洲':'歐洲','大洋洲':'大洋洲','非洲':'非洲'};
+  var STACK_DETAIL={
+    '美洲':{title:'基層＝美洲：只有美洲能直接比',
+      def:'美洲段貼著 0 起點，45.48 億 → 33.88 億一眼可比；國片段懸在中間，2023 年從約 63.43 億元處開始、2024 年從約 52.14 億元處開始，起點不同就不能直接比長度。',
+      take:'想比較國片？把國片換到基層試試。'},
+    '亞洲其他地區':{title:'基層＝亞洲其他地區：微增看得出來了',
+      def:'亞洲其他地區段對齊 0 起點，17.95 億 → 18.26 億的微增可以直接讀；換美洲與國片段懸空，跨年比較又要心算起訖。',
+      take:'基層位置只有一個——給誰，誰就可比；其他段永遠懸空。'},
+    '中華民國':{title:'基層＝國片：11.89 億 → 6.75 億直接對齊',
+      def:'國片段貼著 0 起點，兩年差距一眼看清。這正是規則：互動圖讓使用者選組成順序，靜態圖把最重要的項目放最基層。',
+      take:'若每個地區都要這樣精確比較，堆疊就不夠用——拆小圖或改啞鈴圖。'}
+  };
+  function renderStack(base){
+    var order=[base].concat(sortedBy('2024','share')
+      .map(function(r){return r.region})
+      .filter(function(r){return r!==base}));
+    function col(year){
+      var byRegion={}, total=0;
+      FILM[year].forEach(function(r){byRegion[r.region]=r; total+=r.box});
+      var segs=order.map(function(region){
+        var r=byRegion[region], h=r.box/80e8*300;
+        var label=r.box>=3e8?SHORT_NAME[region]+' '+(r.box/1e8).toFixed(2)+' 億':'';
+        return '<div class="stack-seg'+(region===base?' base':'')+'" style="height:'+
+          h.toFixed(1)+'px;background:'+REGION_COLORS[region]+'" title="'+
+          region+' '+(r.box/1e8).toFixed(2)+' 億元">'+label+'</div>';
+      }).join('');
+      return '<div class="stack-unit"><div class="stack-total">總計 '+
+        (total/1e8).toFixed(2)+' 億</div><div class="stack-col">'+segs+'</div></div>';
+    }
+    var legend=order.map(function(region){
+      var a=FILM['2023'].filter(function(r){return r.region===region})[0],
+          b=FILM['2024'].filter(function(r){return r.region===region})[0];
+      return '<span><span class="sw" style="background:'+REGION_COLORS[region]+'"></span>'+
+        region+' '+(a.box/1e8).toFixed(2)+' → '+(b.box/1e8).toFixed(2)+' 億</span>';
+    }).join('');
+    document.getElementById('stackChart').innerHTML=
+      '<div class="stack-cols">'+col('2023')+col('2024')+'</div>'+
+      '<div class="stack-years"><span>2023 年</span><span>2024 年</span></div>'+
+      '<div class="stack-legend">'+legend+'</div>';
+    var d=STACK_DETAIL[base];
+    detail(document.getElementById('stackDetail'),d.title,d.def,d.take);
+  }
+  segWire('stackBaseSeg',renderStack);
+  renderStack('美洲');
+
+  /* slope chart of 2023→2024 share; geometry params let it render
+     full-width (variants slide) or half-width (grouped-bars slide) */
+  function slopeSVG(x1,x2,width,fs){
+    var prev={}; FILM['2023'].forEach(function(r){prev[r.region]=r.share});
+    var rows=sortedBy('2024','share');
+    function y(v){return 300-v/60*270}
+    var hi={'美洲':1,'亞洲其他地區':1,'中華民國':1,'港陸澳地區':1};
+    var s='<svg class="slope-svg" viewBox="0 0 '+width+' 340" role="img" aria-label="2023 到 2024 年票房占比坡度圖">';
+    s+='<line x1="'+x1+'" y1="24" x2="'+x1+'" y2="306" stroke="var(--line)" stroke-width="2"/>';
+    s+='<line x1="'+x2+'" y1="24" x2="'+x2+'" y2="306" stroke="var(--line)" stroke-width="2"/>';
+    s+='<text x="'+x1+'" y="330" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="var(--muted)">2023 年</text>';
+    s+='<text x="'+x2+'" y="330" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="var(--muted)">2024 年</text>';
+    rows.forEach(function(r){
+      var a=prev[r.region], b=r.share, main=hi[r.region];
+      var col=main?REGION_COLORS[r.region]:'var(--muted)';
+      s+='<line x1="'+x1+'" y1="'+y(a).toFixed(1)+'" x2="'+x2+'" y2="'+y(b).toFixed(1)+
+        '" stroke="'+col+'" stroke-width="'+(main?3:1.5)+'" opacity="'+(main?1:.45)+'"/>';
+      s+='<circle cx="'+x1+'" cy="'+y(a).toFixed(1)+'" r="4.5" fill="'+col+'"/>';
+      s+='<circle cx="'+x2+'" cy="'+y(b).toFixed(1)+'" r="4.5" fill="'+col+'"/>';
+      if(main){
+        s+='<text x="'+(x1-12)+'" y="'+(y(a)+5).toFixed(1)+'" text-anchor="end" font-size="'+fs+'" fill="var(--ink)">'+
+          r.region+' '+a.toFixed(2)+'%</text>';
+        s+='<text x="'+(x2+12)+'" y="'+(y(b)+5).toFixed(1)+'" font-size="'+fs+'" font-weight="700" fill="var(--ink)">'+
+          b.toFixed(2)+'%</text>';
+      }
+    });
+    return s+'</svg>';
+  }
+
+  var groupedStage=document.getElementById('groupedStage'),
+      groupedDetail=document.getElementById('groupedDetail');
+  var GROUPED=[
+    {tab:'並列長條（問題）',title:'並列長條：14 根柱子，眼睛跳來跳去',
+     def:'同一年的柱子被另一年隔開：跨地區比較 2024 年占比，要在一排排柱子間跳格找。排序也兩難——依 2024 年排，2023 年的港陸澳（0.56%）與歐洲（1.08%）名次就對不起來，因為兩年名次互換。類別或數列再多，柱子相乘增加，尾端更擠。',
+     take:'並列長條只適合類別少、數列少的粗略比較；要看差距或多項目，換下面兩種圖。',
+     render:function(){
+       var prev={}; FILM['2023'].forEach(function(r){prev[r.region]=r.share});
+       var rows=sortedBy('2024','share');
+       groupedStage.innerHTML='<div class="viz">'+rows.map(function(r){
+         function bar(v,color){
+           return '<span class="grp-bar-row"><span class="grp-track">'+
+             '<span class="grp-fill" style="width:'+shareScale(v)+';background:'+color+'"></span></span>'+
+             '<span class="grp-val">'+v.toFixed(2)+'%</span></span>';
+         }
+         return '<div class="grp-row"><span class="bl">'+r.region+'</span>'+
+           '<span class="grp-bars">'+bar(prev[r.region],'var(--gold)')+
+           bar(r.share,'var(--verm)')+'</span></div>';
+       }).join('')+'<div class="viz-legend"><span><span class="sw" style="background:var(--gold);border-radius:3px"></span>2023 年</span>'+
+       '<span><span class="sw" style="background:var(--verm);border-radius:3px"></span>2024 年</span>'+
+       '<span>票房占比（%），軸 0–60%，依 2024 年排序</span></div></div>';
+     }},
+    {tab:'只有兩項 → 啞鈴／坡度',title:'只有兩項：改用啞鈴圖或坡度圖',
+     def:'同一組 2023→2024 年占比，兩種畫法並排：左邊啞鈴圖每類只剩一條線連兩個點，連線長度就是差距——國片下滑 4.64 個百分點、亞洲其他地區上升 6.03 個百分點直接可讀，不必在柱子之間跳；右邊坡度圖把兩年放成左右兩軸，斜率就是升降方向與幅度，誰升誰降一眼掃完。',
+     take:'兩項比較的重點是「差多少、往哪走」：問差距用啞鈴圖，問方向用坡度圖——都不是兩根柱子各自多長。',
+     render:function(){
+       var prev={}; FILM['2023'].forEach(function(r){prev[r.region]=r.share});
+       var rows=sortedBy('2024','share');
+       var dumbbell='<div class="viz"><p class="alt-cap">啞鈴圖 <span>· 看差距</span></p>'+rows.map(function(r){
+         var a=prev[r.region], b=r.share, lo=Math.min(a,b), hi=Math.max(a,b);
+         return '<div class="db-row"><span class="bl">'+r.region+'</span>'+
+           '<span class="db-track"><span class="db-line" style="left:'+shareScale(lo)+
+           ';width:'+((hi-lo)/60*100).toFixed(2)+'%"></span>'+
+           '<span class="db-dot y23" style="left:'+shareScale(a)+'"></span>'+
+           '<span class="db-dot y24" style="left:'+shareScale(b)+'"></span></span>'+
+           '<span class="bv">'+a.toFixed(2)+'% → <b>'+b.toFixed(2)+'%</b></span></div>';
+       }).join('')+'<div class="viz-legend"><span><span class="sw" style="background:var(--gold)"></span>2023 年</span>'+
+       '<span><span class="sw" style="background:var(--verm)"></span>2024 年</span>'+
+       '<span>票房占比（%），軸 0–60%</span></div></div>';
+       var slope='<div class="viz"><p class="alt-cap">坡度圖 <span>· 看升降</span></p>'+
+         slopeSVG(205,375,470,17)+
+         '<div class="viz-legend"><span>票房占比（%）；歐洲、大洋洲、非洲占比皆低於 1.4%，線在底部重疊——這也是坡度圖的限制</span></div></div>';
+       groupedStage.innerHTML='<div class="alt-duo">'+dumbbell+slope+'</div>';
+     }},
+    {tab:'項目多 → 平行座標',title:'項目多：改用平行座標圖（parallel coordinates）',
+     def:'每條線是一個地區，跨三個項目軸看「輪廓」：美洲三軸都最高但緩降，亞洲其他地區往上，國片往下；線的交叉就是名次互換。代價是每條軸的尺度與分母必須交代——票房占比與觀影人次占比分母不同——線一多會打結，要靠標籤、淡化次要線與互動 highlight。',
+     take:'項目多到柱子相乘爆炸時，一條線一個類別，比一排柱子好追蹤。',
+     render:function(){
+       var admTotal=FILM['2024'].reduce(function(s,r){return s+r.adm},0);
+       var prev={}; FILM['2023'].forEach(function(r){prev[r.region]=r.share});
+       var rows=sortedBy('2024','share');
+       var axes=[{x:150,label:'2023 年票房占比'},
+                 {x:330,label:'2024 年票房占比'},
+                 {x:510,label:'2024 年觀影人次占比'}];
+       function y(v){return 290-v/60*250}
+       var hi={'美洲':1,'亞洲其他地區':1,'中華民國':1};
+       var s='<svg class="slope-svg" viewBox="0 0 660 340" role="img" '+
+         'aria-label="各來源地區平行座標圖：2023 與 2024 年票房占比、2024 年觀影人次占比">';
+       axes.forEach(function(ax){
+         s+='<line x1="'+ax.x+'" y1="40" x2="'+ax.x+'" y2="290" stroke="var(--line)" stroke-width="2"/>';
+         [0,30,60].forEach(function(t){
+           s+='<text x="'+(ax.x-8)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end" '+
+             'font-size="15" fill="var(--muted)">'+t+'%</text>';
+         });
+         s+='<text x="'+ax.x+'" y="322" text-anchor="middle" font-size="18" '+
+           'font-weight="700" fill="var(--muted)">'+ax.label+'</text>';
+       });
+       rows.forEach(function(r){
+         var vals=[prev[r.region],r.share,r.adm/admTotal*100];
+         var main=hi[r.region], col=main?REGION_COLORS[r.region]:'var(--muted)';
+         s+='<polyline points="'+vals.map(function(v,i){
+           return axes[i].x+','+y(v).toFixed(1)}).join(' ')+
+           '" fill="none" stroke="'+col+'" stroke-width="'+(main?3:1.5)+
+           '" opacity="'+(main?1:.45)+'"/>';
+         vals.forEach(function(v,i){
+           s+='<circle cx="'+axes[i].x+'" cy="'+y(v).toFixed(1)+'" r="4.5" fill="'+col+'"/>';
+         });
+         if(main){
+           s+='<text x="138" y="'+(y(vals[0])+5).toFixed(1)+'" text-anchor="end" '+
+             'font-size="19" fill="var(--ink)">'+r.region+'</text>';
+           s+='<text x="522" y="'+(y(vals[2])+5).toFixed(1)+'" font-size="19" '+
+             'font-weight="700" fill="var(--ink)">'+vals[2].toFixed(2)+'%</text>';
+         }
+       });
+       s+='</svg>';
+       groupedStage.innerHTML='<div class="viz">'+s+
+         '<div class="viz-legend"><span>每條線是一個來源地區；港陸澳、歐洲、大洋洲、非洲三軸皆低於 4%，線在底部重疊——平行座標也要淡化次要線、標出重點</span></div></div>';
+     }}
+  ];
+  makeTabs('groupedTabs',GROUPED,function(it){
+    it.render(); detail(groupedDetail,it.title,it.def,it.take);
+  });
+
+  /* ---------- slide 10: bar variants ---------- */
+  var variantStage=document.getElementById('variantStage'),
+      variantDetail=document.getElementById('variantDetail');
+  var VARIANTS=[
+    {tab:'棒棒糖圖',title:'棒棒糖圖：減少墨水，強調端點',
+     def:'把長條換成細線加圓點，2024 年票房占比排序不變。類別多、數值差距大時畫面更輕，讀者聚焦在端點位置。',
+     take:'編碼仍是位置與長度，一樣從 0 讀起。',
+     render:function(){
+       var rows=sortedBy('2024','share');
+       variantStage.innerHTML='<div class="viz">'+rows.map(function(r){
+         return '<div class="db-row"><span class="bl">'+r.region+'</span>'+
+           '<span class="db-track"><span class="db-line" style="left:0;width:'+shareScale(r.share)+'"></span>'+
+           '<span class="db-dot y24" style="left:'+shareScale(r.share)+'"></span></span>'+
+           '<span class="bv"><b>'+r.share.toFixed(2)+'%</b></span></div>';
+       }).join('')+'<div class="viz-legend"><span>2024 年票房占比（%），軸 0–60%</span></div></div>';
+     }},
+    {tab:'啞鈴圖',title:'啞鈴圖：看兩點的差距',
+     def:'每列兩個點：2023 年（金）與 2024 年（紅），連線長度就是變化量。國片 15.52% → 10.88% 下滑最明顯，亞洲其他地區 23.43% → 29.46% 上升，港陸澳 0.56% → 3.52% 也在漲。',
+     take:'兩個時間點、同一批類別——啞鈴圖專門回答「差多少」。',
+     render:function(){
+       var rows=sortedBy('2024','share');
+       var prev={}; FILM['2023'].forEach(function(r){prev[r.region]=r.share});
+       variantStage.innerHTML='<div class="viz">'+rows.map(function(r){
+         var a=prev[r.region], b=r.share, lo=Math.min(a,b), hi=Math.max(a,b);
+         return '<div class="db-row"><span class="bl">'+r.region+'</span>'+
+           '<span class="db-track"><span class="db-line" style="left:'+shareScale(lo)+
+           ';width:'+((hi-lo)/60*100).toFixed(2)+'%"></span>'+
+           '<span class="db-dot y23" style="left:'+shareScale(a)+'"></span>'+
+           '<span class="db-dot y24" style="left:'+shareScale(b)+'"></span></span>'+
+           '<span class="bv">'+a.toFixed(2)+'% → <b>'+b.toFixed(2)+'%</b></span></div>';
+       }).join('')+'<div class="viz-legend"><span><span class="sw" style="background:var(--gold)"></span>2023 年</span>'+
+       '<span><span class="sw" style="background:var(--verm)"></span>2024 年</span>'+
+       '<span>票房占比（%），軸 0–60%</span></div></div>';
+     }},
+    {tab:'坡度圖',title:'坡度圖：看升降方向',
+     def:'左右兩條軸是 2023 與 2024 年，斜率就是變化方向與幅度。美洲、國片往下，亞洲其他地區、港陸澳往上。類別一多線就打架，要淡化次要線、只標重點。',
+     take:'坡度圖看「升或降」最快；精確差距交給啞鈴圖。',
+     render:function(){
+       variantStage.innerHTML='<div class="viz">'+slopeSVG(190,470,660,18)+
+         '<div class="viz-legend"><span>票房占比（%）；歐洲、大洋洲、非洲占比皆低於 1.4%，線在底部重疊——這也是坡度圖的限制</span></div></div>';
+     }}
+  ];
+  makeTabs('variantTabs',VARIANTS,function(it){
+    it.render(); detail(variantDetail,it.title,it.def,it.take);
+  });
+
+  /* ---------- slide 11: film data explorer ---------- */
+  var filmState={year:'2024',metric:'share'};
+  var METRICS={
+    share:{key:'share',label:'票房占比',fmt:function(r){return r.share.toFixed(2)+'%'},
+           axis:function(m){return m.toFixed(0)+'%'}},
+    box:{key:'box',label:'票房金額',fmt:function(r){return fmtBox(r.box)},
+         axis:function(m){return fmtBox(m)}},
+    adm:{key:'adm',label:'觀影人次',fmt:function(r){return fmtAdm(r.adm)},
+         axis:function(m){return fmtAdm(m)}}
+  };
+  var REGION_TAKE={
+    '美洲':'兩年都過半，但占比與金額都在下滑：59.39% → 54.66%，45.48 億 → 33.88 億。',
+    '亞洲其他地區':'占比上升最明顯：23.43% → 29.46%，金額也逆勢微增。',
+    '中華民國':'國片占比 15.52% → 10.88%，下降 4.64 個百分點；金額 11.89 億 → 6.75 億。',
+    '港陸澳地區':'2024 年占比 3.52%，較 2023 年 0.56% 明顯上升。',
+    '歐洲':'兩年占比都在 1% 上下，名次穩定在中段。',
+    '大洋洲':'占比接近 0，長條幾乎看不見——標籤寫清楚即可，不可截斷軸硬放大。',
+    '非洲':'占比接近 0（2024 年四捨五入為 0.00%），不代表沒有票房。'
+  };
+  function renderFilm(){
+    var m=METRICS[filmState.metric], rows=sortedBy(filmState.year,m.key);
+    var max=rows[0][m.key], box=document.getElementById('filmBars'), btns=[];
+    box.innerHTML='';
+    rows.forEach(function(r,i){
+      var b=document.createElement('button');
+      b.className='bar-row'; b.setAttribute('aria-pressed','false');
+      b.innerHTML='<span class="bl"><span class="rk">'+(i+1)+'</span></span>'+
+        '<span class="bar-track"><span class="bar-fill'+(r.region==='中華民國'?' hl':'')+
+        '" style="width:'+(max?r[m.key]/max*100:0).toFixed(2)+'%"></span></span>'+
+        '<span class="bv"></span>';
+      b.querySelector('.bl').appendChild(document.createTextNode(r.region));
+      b.querySelector('.bv').textContent=m.fmt(r);
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+        b.setAttribute('aria-pressed','true');
+        var avg=Math.round(r.box/r.adm);
+        var def=filmState.year+' 年'+r.region+'：票房 '+fmtInt(r.box)+' 元（'+fmtBox(r.box)+
+          '，占全台 '+r.share.toFixed(2)+'%），觀影人次 '+fmtInt(r.adm)+' 人次，推算平均票價約 '+
+          avg+' 元（票房÷人次，非官方公告票價）。';
+        if(filmState.year==='2023'&&r.region==='港陸澳地區'){
+          def+=' ⚠ 異常：人次 80,172 與各地區加總對不起來（比總計少 100,000），推算平均票價約 536 元，遠高於其他地區的 176–270 元。原始值保留不改，引用時必須註明。';
+        }
+        detail(document.getElementById('filmDetail'),
+          '第 '+(i+1)+' 名｜'+r.region+'：'+m.fmt(r),def,REGION_TAKE[r.region]);
+      });
+      box.appendChild(b); btns.push(b);
+    });
+    document.getElementById('filmAxisMax').textContent=
+      filmState.year+' 年 · '+m.label+' · 最大 '+m.axis(max);
+    if(btns.length) btns[0].click();
+  }
+  segWire('yearSeg',function(v){filmState.year=v;renderFilm()});
+  segWire('metricSeg',function(v){filmState.metric=v;renderFilm()});
+  renderFilm();
+
+  /* ---------- slide 13: misuse demos (guess first, then reveal) ---------- */
+  var misuseStage=document.getElementById('misuseStage'),
+      misuseDetail=document.getElementById('misuseDetail');
+  function miniSeg(id,options){
+    return '<div class="ctl-row"><div class="ctl"><div class="seg" id="'+id+'" role="group">'+
+      options.map(function(o,i){
+        return '<button data-v="'+o.v+'" aria-pressed="'+(i===0?'true':'false')+'">'+o.t+'</button>';
+      }).join('')+'</div></div></div>';
+  }
+  function shareBars(rows,colorFn){
+    var max=Math.max.apply(null,rows.map(function(r){return r.share}));
+    return '<div class="bars">'+rows.map(function(r){
+      return '<div class="bar-row"><span class="bl">'+r.region+'</span>'+
+        '<span class="bar-track"><span class="bar-fill" style="width:'+
+        (r.share/max*100).toFixed(2)+'%;background:'+colorFn(r)+'"></span></span>'+
+        '<span class="bv">'+r.share.toFixed(2)+'%</span></div>';
+    }).join('')+'</div>';
+  }
+  var MISUSE=[
+    {tab:'案例一',answer:'截斷軸',title:'截斷軸：1.43 倍畫成約 6 倍',
+     def:'國片占比 2023 年 15.52%、2024 年 10.88%，實際是 1.43 倍。軸從 10% 開始截斷後，左邊長條看起來約為右邊的 6 倍長——差距被誇大四倍以上。',
+     take:'長條圖的軸永遠從 0 開始；想強調差距，改用啞鈴圖或直接標示差值。',
+     render:function(revealed){
+       misuseStage.innerHTML='<div class="misuse-stage">'+
+         (revealed?miniSeg('truncSeg',[{v:'cut',t:'軸從 10% 開始（截斷）'},{v:'zero',t:'軸從 0 開始（正確）'}]):'')+
+         '<div class="vbars"><div class="vbar" id="vb1"><span class="vv">15.52%</span></div>'+
+         '<div class="vbar b" id="vb2"><span class="vv">10.88%</span></div></div>'+
+         '<div class="vlabels"><span>2023 年國片占比</span><span>2024 年國片占比</span></div>'+
+         '<p class="enc-q" id="truncCap"></p></div>';
+       function draw(kind){
+         var h1,h2,cap;
+         if(kind==='zero'){h1=170;h2=170*10.88/15.52;
+           cap='長度比 1.43 倍 ＝ 數值比 1.43 倍，誠實。';}
+         else{h1=170;h2=170*(10.88-10)/(15.52-10);
+           cap='長度比約 6.3 倍 ≠ 數值比 1.43 倍，誇大了。';}
+         document.getElementById('vb1').style.height=h1+'px';
+         document.getElementById('vb2').style.height=h2.toFixed(0)+'px';
+         document.getElementById('truncCap').textContent=revealed?cap:'';
+       }
+       draw('cut'); if(revealed) segWire('truncSeg',draw);
+     }},
+    {tab:'案例二',answer:'不排序',title:'不排序：讀者要自己找名次',
+     def:'這是 CSV 原始順序（中華民國、港陸澳、亞洲其他、歐洲、美洲、大洋洲、非洲），名次要逐條比對；依占比排序後，名次與差距一目了然。',
+     take:'類別比較圖預設排序；不排序要有理由（例如保留地理或時間順序）。',
+     render:function(revealed){
+       misuseStage.innerHTML='<div class="misuse-stage">'+
+         (revealed?miniSeg('sortSeg',[{v:'csv',t:'CSV 原始順序'},{v:'sorted',t:'依占比排序'}]):'')+
+         '<div id="sortBars"></div></div>';
+       function draw(kind){
+         var rows=kind==='csv'?FILM['2024']:sortedBy('2024','share');
+         document.getElementById('sortBars').innerHTML=
+           shareBars(rows,function(r){return r.region==='中華民國'?'var(--verm)':'var(--indigo)'});
+       }
+       draw('csv'); if(revealed) segWire('sortSeg',draw);
+     }},
+    {tab:'案例三',answer:'顏色無意義',title:'顏色無意義：彩虹色不代表任何變項',
+     def:'每根長條不同色，讀者會以為顏色編碼了某個變項，其實什麼都沒有。改成單色、只把國片標成紅色，顏色就有了意義：標示重點。',
+     take:'顏色要用就用得有理由——分組、標重點、或編碼第三個變項。',
+     render:function(revealed){
+       misuseStage.innerHTML='<div class="misuse-stage">'+
+         (revealed?miniSeg('colorSeg',[{v:'rainbow',t:'彩虹色（無意義）'},{v:'focus',t:'單色＋標重點'}]):'')+
+         '<div id="colorBars"></div></div>';
+       var rainbow=['#c33c2a','#e07b39','#c9a227','#1e6f63','#274690','#6b4fa1','#b0527a'];
+       function draw(kind){
+         var rows=sortedBy('2024','share');
+         document.getElementById('colorBars').innerHTML=shareBars(rows,function(r){
+           if(kind==='rainbow') return rainbow[rows.indexOf(r)%rainbow.length];
+           return r.region==='中華民國'?'var(--verm)':'var(--indigo)';
+         });
+       }
+       draw('rainbow'); if(revealed) segWire('colorSeg',draw);
+     }},
+    {tab:'案例四',answer:'雙軸長條圖',title:'雙軸長條圖：右軸刻度一改，結論就翻盤',
+     def:'國片票房金額（左軸，億元）與觀影人次（右軸，萬人次）硬塞同一張圖，兩組柱高沒有共同尺度。數據完全沒變，只改右軸上限，人次柱就能比金額柱高、矮、或矮很多——「誰比較高」是刻度決定的，不是數據決定的，讀者還要猜哪根柱子對哪條軸。長條的長度本來就暗示可比，雙軸長條因此特別誤導。',
+     take:'不可使用雙軸長條圖。改法：拆成上下兩張小圖共用年份軸；或換算成同一尺度（占比、或 2023 年＝100 的指數）；只想看變化就直接標數字。',
+     render:function(revealed){
+       var rows=['2023','2024'].map(function(y){
+         return FILM[y].filter(function(r){return r.region==='中華民國'})[0];
+       });
+       misuseStage.innerHTML='<div class="misuse-stage">'+
+         '<p style="margin:0 0 .5rem;color:var(--muted);font-weight:700;font-size:.92rem">'+
+         (revealed?'左軸固定 0–15 億元（藍，票房金額）；右軸上限自己選（紅，觀影人次）：'
+                  :'藍色是票房金額（左軸），紅色是觀影人次（右軸）。試著改右軸上限，看看柱高怎麼變：')+'</p>'+
+         miniSeg('dualSeg',[{v:'500',t:'500 萬人次'},
+                           {v:'1000',t:'1,000 萬人次'},
+                           {v:'2000',t:'2,000 萬人次'}])+
+         '<div class="dual-wrap">'+
+         '<div class="dual-axis dual-axis-l" id="dualAxisL"></div>'+
+         '<div class="dual-axis dual-axis-r" id="dualAxisR"></div>'+
+         '<div class="dual-plot">'+rows.map(function(r,i){
+           return '<div class="dual-group">'+
+             '<div class="dual-bar box" style="height:'+(r.box/15e8*100).toFixed(1)+'%">'+
+             '<span class="vv">'+(r.box/1e8).toFixed(2)+' 億元</span></div>'+
+             '<div class="dual-bar adm" id="dualAdm'+i+'">'+
+             '<span class="vv">'+(r.adm/1e4).toFixed(1)+' 萬人次</span></div></div>';
+         }).join('')+'</div>'+
+         '<div class="dual-labels"><span>2023 年國片</span><span>2024 年國片</span></div>'+
+         '</div><p class="enc-q" id="dualCap"></p></div>';
+       function axisHTML(ticks){
+         return ticks.map(function(t){
+           return '<span style="top:'+(100-t.pct)+'%">'+t.label+'</span>';
+         }).join('');
+       }
+       document.getElementById('dualAxisL').innerHTML=axisHTML([
+         {pct:0,label:'0'},{pct:100,label:'15 億元'}]);
+       function draw(maxWan){
+         var max=parseInt(maxWan,10);
+         rows.forEach(function(r,i){
+           document.getElementById('dualAdm'+i).style.height=
+             (r.adm/1e4/max*100).toFixed(1)+'%';
+         });
+         document.getElementById('dualAxisR').innerHTML=axisHTML([
+           {pct:0,label:'0'},
+           {pct:100,label:fmtInt(max)+' 萬人次'}]);
+         document.getElementById('dualCap').textContent=!revealed?'':
+           max===500?'人次柱比金額柱高——看起來「人次比較多」。':
+           max===1000?'人次柱變得比金額柱矮——結論翻盤，數據卻沒變。':
+           '人次柱被壓到只剩一小截——同樣兩組數字，刻度說了算。';
+       }
+       draw('500'); segWire('dualSeg',draw);
+     }}
+  ];
+  var misuseBtns=null;
+  function showMisuse(it){
+    it.render(!!it.revealed);
+    if(misuseBtns) misuseBtns[MISUSE.indexOf(it)].textContent=
+      it.revealed?it.tab+' · '+it.answer:it.tab;
+    if(it.revealed){
+      detail(misuseDetail,it.title,it.def,it.take);
+      var hide=document.createElement('button');
+      hide.className='ghost-btn'; hide.textContent='重新隱藏答案';
+      hide.addEventListener('click',function(){it.revealed=false;showMisuse(it);});
+      var row=document.createElement('div'); row.className='game-actions';
+      row.appendChild(hide); misuseDetail.appendChild(row);
+    }else{
+      misuseDetail.innerHTML='<h3>先猜：這張圖不妥在哪裡？</h3>'+
+        '<p>它讓你誤以為什麼？說出錯誤的名稱與理由，全班形成共識後再公布。</p>'+
+        '<div class="game-actions"><button class="primary-btn" id="misuseReveal">公布答案</button></div>';
+      document.getElementById('misuseReveal').addEventListener('click',function(){
+        it.revealed=true; showMisuse(it);
+      });
+    }
+  }
+  misuseBtns=makeTabs('misuseTabs',MISUSE,showMisuse);
+
+  /* ---------- slide 13: vega-lite spec highlight ---------- */
+  var specBtns=document.querySelectorAll('#specBtns button');
+  var specBlks=document.querySelectorAll('#specPre .blk');
+  function highlightSpec(blk){
+    specBlks.forEach(function(el){
+      el.className='blk'+(el.getAttribute('data-blk')===blk?' on-'+blk:'');
+    });
+  }
+  specBtns.forEach(function(b){
+    b.addEventListener('click',function(){
+      specBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      highlightSpec(b.getAttribute('data-blk'));
+    });
+  });
+  highlightSpec('data');
+
+  go(0);
+})();
+</script>
+</body>
+</html>

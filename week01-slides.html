@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>第 1 週｜課程介紹 — AI Agent 資訊圖表方法學</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ec; --panel:#fffdf8; --ink:#1c2430; --muted:#5b6572; --line:#ddd6c7;
+  --indigo:#274690; --indigo-soft:#e3e9f6; --verm:#c33c2a; --verm-soft:#f9e6e1;
+  --gold:#b07d2b; --gold-soft:#f4ead4; --teal:#1e6f63; --teal-soft:#dff0ec;
+  --shadow:0 18px 50px rgba(28,36,48,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12161d; --panel:#1a2029; --ink:#ece7db; --muted:#a7b0bc; --line:#333c49;
+    --indigo:#8fb0ec; --indigo-soft:#232f47; --verm:#ef8a76; --verm-soft:#3d2620;
+    --gold:#dcb26a; --gold-soft:#38301e; --teal:#6fc7b8; --teal-soft:#1d332f;
+    --shadow:0 18px 50px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;min-height:2.25rem}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.3;margin:0}
+code{font-family:ui-monospace,Menlo,monospace;background:var(--indigo-soft);padding:.05em .4em;border-radius:.3em;font-size:.92em}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+  padding:.55rem 1rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line)}
+.topbar .course{font-weight:700;font-size:.92rem;letter-spacing:.02em}
+.topbar .course span{color:var(--verm)}
+.mode-switch{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.mode-switch button{padding:.35rem 1.1rem;font-weight:700;font-size:.92rem;color:var(--muted)}
+.mode-switch button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){.mode-switch button[aria-pressed="true"]{color:#12161d}}
+.tool-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.35rem .95rem;font-weight:700;font-size:.9rem}
+.tool-btn[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold)}
+
+/* ---------- deck ---------- */
+.deck-wrap{max-width:1120px;margin:0 auto;padding:1rem 1rem .5rem}
+.viewport{overflow:hidden;border-radius:1.1rem;box-shadow:var(--shadow);border:1px solid var(--line);background:var(--panel)}
+.track{display:block}
+.slide{display:none;min-height:min(72vh,640px);padding:clamp(1.4rem,4.5vw,3.2rem);flex-direction:column;position:relative}
+.slide.active{display:flex;animation:slideIn .45s cubic-bezier(.22,.8,.24,1)}
+@keyframes slideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.slide.active{animation:none}}
+.slide .kicker{display:flex;align-items:center;gap:.7rem;font-size:.85rem;font-weight:700;letter-spacing:.14em;color:var(--verm)}
+.slide .kicker::after{content:"";flex:1;height:1px;background:var(--line)}
+.slide .kicker .time{letter-spacing:0;color:var(--muted);font-weight:500}
+.slide h2{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:900;margin:.7rem 0 1.1rem}
+.slide .lead{font-size:clamp(1.02rem,2.2vw,1.22rem);max-width:44em}
+.slide ul{margin:.4rem 0;padding-left:1.25em;font-size:clamp(.98rem,2vw,1.12rem)}
+.slide li{margin:.45em 0}
+.slide li::marker{color:var(--verm)}
+.big-num{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--verm)}
+
+/* cover */
+.cover{justify-content:center;background:
+  radial-gradient(560px 380px at 88% 8%,var(--indigo-soft),transparent 65%),
+  radial-gradient(480px 340px at 4% 96%,var(--verm-soft),transparent 65%),var(--panel)}
+.cover .week{font-size:clamp(4.5rem,14vw,8.5rem);font-family:"Noto Serif TC",serif;font-weight:900;line-height:1;color:var(--indigo)}
+.cover .week small{font-size:.32em;color:var(--verm);vertical-align:.9em;letter-spacing:.2em}
+.cover h1{font-size:clamp(1.9rem,5.4vw,3.4rem);font-weight:900;margin:.6rem 0 .4rem}
+.cover .sub{font-size:clamp(1.05rem,2.4vw,1.3rem);color:var(--muted);max-width:36em}
+.cover .meta{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.6rem}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.3rem .9rem;font-size:.9rem;font-weight:500}
+
+/* grids & cards */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.6rem}
+@media (max-width:680px){.cols{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:.9rem;padding:1.05rem 1.15rem;background:var(--panel)}
+.card h3{font-size:1.12rem;margin-bottom:.35rem}
+.card p{margin:.25rem 0;color:var(--muted);font-size:.97rem}
+.card .tag{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;padding:.12rem .6rem;border-radius:999px;margin-bottom:.5rem}
+.tag.i{background:var(--indigo-soft);color:var(--indigo)} .tag.v{background:var(--verm-soft);color:var(--verm)}
+.tag.g{background:var(--gold-soft);color:var(--gold)} .tag.t{background:var(--teal-soft);color:var(--teal)}
+.not-row{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.1rem}
+.not-row .item{flex:1 1 150px;border-top:3px solid var(--indigo);padding-top:.5rem}
+.not-row .item b{display:block;font-size:1.05rem}
+.not-row .item span{color:var(--muted);font-size:.92rem}
+
+/* goals & teaching method */
+.goal-evidence{margin-top:.65rem;padding-top:.55rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.goal-evidence b{color:var(--verm)}
+.method-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:.6rem 0 1rem}
+@media (max-width:900px){.method-flow{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.method-flow{grid-template-columns:1fr}}
+.method-step{border:1px solid var(--line);border-radius:.9rem;padding:1rem 1.05rem;background:var(--panel);position:relative}
+.method-step .no{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.9rem;line-height:1;color:var(--verm)}
+.method-step .when{display:block;margin:.35rem 0 .15rem;font-size:.82rem;font-weight:700;letter-spacing:.06em;color:var(--indigo)}
+.method-step h3{font-size:1.08rem;margin-bottom:.3rem}
+.method-step p{margin:0;color:var(--muted);font-size:.94rem}
+
+/* 16-week map */
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin:.4rem 0 1rem}
+@media (max-width:680px){.stages{grid-template-columns:repeat(3,1fr)}}
+.stage-btn{border:1px solid var(--line);border-radius:.8rem;padding:.65rem .4rem;text-align:center;background:var(--panel)}
+.stage-btn .w{display:block;font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.15rem;color:var(--indigo)}
+.stage-btn .n{display:block;font-size:.86rem;font-weight:700;margin-top:.1rem}
+.stage-btn[aria-pressed="true"]{border-color:var(--verm);background:var(--verm-soft)}
+.stage-btn[aria-pressed="true"] .w{color:var(--verm)}
+.stage-detail{border:1px solid var(--line);border-radius:.9rem;padding:1rem 1.2rem;background:var(--panel);min-height:9.5rem}
+.stage-detail h3{font-size:1.15rem;margin-bottom:.4rem}
+.stage-detail ul{margin:0;font-size:1rem}
+
+/* F6 */
+.f6{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.5rem 0 1rem}
+.f6 button{border:1.5px solid var(--indigo);color:var(--indigo);border-radius:999px;padding:.45rem 1rem;font-weight:900;font-family:"Noto Serif TC",serif}
+.f6 button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){.f6 button[aria-pressed="true"]{color:#12161d}}
+.f6 .arrow{color:var(--muted)}
+.f6-detail{border:1px solid var(--line);border-radius:.9rem;padding:1.05rem 1.2rem;background:var(--panel);min-height:8rem}
+.f6-detail h3{font-size:1.25rem}
+.f6-detail p{margin:.35rem 0;color:var(--muted)}
+.f6-detail .when{font-weight:700;color:var(--verm)}
+
+/* assessment bar */
+.assess{display:flex;border-radius:.9rem;overflow:hidden;margin:1rem 0 .8rem;border:1px solid var(--line)}
+.assess button{color:#fff;font-weight:900;padding:1.1rem .4rem;font-size:clamp(.9rem,2.4vw,1.15rem);line-height:1.35}
+.assess button small{display:block;font-weight:500;font-size:.8em;opacity:.9}
+.assess .a1{flex:30;background:#274690}.assess .a2{flex:45;background:#c33c2a}.assess .a3{flex:25;background:#1e6f63}
+.assess button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(0,0,0,.35)}
+.assess-detail{border:1px solid var(--line);border-radius:.9rem;padding:1rem 1.2rem;background:var(--panel);min-height:6.5rem}
+.assess-detail p{margin:.3rem 0;color:var(--muted)}
+
+/* steps */
+.steps{display:flex;gap:.5rem;margin:.4rem 0 1rem;flex-wrap:wrap}
+.steps button{width:2.9rem;height:2.9rem;border-radius:50%;border:1.5px solid var(--indigo);color:var(--indigo);
+  font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.15rem;background:var(--panel)}
+.steps button[aria-pressed="true"]{background:var(--verm);border-color:var(--verm);color:#fff}
+.step-detail{border:1px solid var(--line);border-radius:.9rem;padding:1.05rem 1.2rem;background:var(--panel);min-height:8.5rem}
+.step-detail h3{font-size:1.25rem;margin-bottom:.3rem}
+.step-detail p{margin:.3rem 0;color:var(--muted)}
+
+/* data charts */
+.chart{display:flex;flex-direction:column;gap:.55rem;margin:.4rem 0 .9rem}
+.bar-row{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:.8rem;
+  padding:.55rem .85rem .7rem;background:var(--panel)}
+.bar-row .bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.bar-row .bar-label{font-weight:700;font-size:clamp(.95rem,2vw,1.08rem)}
+.bar-row .bar-val{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.25rem,3vw,1.7rem);color:var(--indigo);white-space:nowrap}
+.bar-track{display:block;height:14px;border-radius:99px;background:var(--indigo-soft);margin-top:.35rem;overflow:hidden}
+.bar-fill{display:block;height:100%;border-radius:99px;background:var(--indigo);transform-origin:left}
+.bar-row.c-verm .bar-fill{background:var(--verm)} .bar-row.c-verm .bar-val{color:var(--verm)}
+.bar-row.c-teal .bar-fill{background:var(--teal)} .bar-row.c-teal .bar-val{color:var(--teal)}
+.bar-row.c-gold .bar-fill{background:var(--gold)} .bar-row.c-gold .bar-val{color:var(--gold)}
+.bar-row[aria-pressed="true"]{border-color:var(--verm);box-shadow:inset 0 0 0 1px var(--verm)}
+.slide.active .bar-fill{animation:barGrow .8s cubic-bezier(.22,.8,.24,1)}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.slide.active .bar-fill{animation:none}}
+.chart-detail{border:1px solid var(--line);border-radius:.9rem;padding:.95rem 1.2rem;background:var(--panel);min-height:7rem}
+.chart-detail h3{font-size:1.18rem}
+.chart-detail p{margin:.3rem 0;color:var(--muted)}
+.chart-detail .take{color:var(--verm);font-weight:700}
+.src{font-size:.85rem;color:var(--muted);margin-top:.7rem}
+.src a{color:var(--indigo)}
+.tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin:.3rem 0 1rem}
+.tabs button{border:1.5px solid var(--indigo);color:var(--indigo);border-radius:999px;padding:.4rem 1.05rem;font-weight:900;font-family:"Noto Serif TC",serif}
+.tabs button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){.tabs button[aria-pressed="true"]{color:#12161d}}
+.axis-note{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:.2rem}
+
+/* guess-then-reveal classroom game */
+.guess{border:1px solid var(--line);border-radius:.9rem;padding:1.05rem 1.2rem;background:var(--panel);margin:.4rem 0 .9rem}
+.guess-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.guess-progress{font-weight:700;color:var(--muted);font-size:.92rem}
+.guess-dots{display:flex;gap:.4rem}
+.guess-dots i{width:.65rem;height:.65rem;border-radius:50%;background:var(--line);display:block}
+.guess-dots i.done{background:var(--teal)}
+.guess-dots i.now{background:var(--verm)}
+.guess-q{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.25rem,3.4vw,1.8rem);line-height:1.4;margin:.7rem 0 .3rem}
+.guess-hint{color:var(--muted);margin:0 0 .6rem;font-size:.95rem}
+.guess-slider-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.guess-slider-row input[type="range"]{flex:1 1 220px;min-width:0;height:2.4rem;accent-color:var(--verm);cursor:pointer}
+.guess-val{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(2rem,6vw,3rem);color:var(--verm);
+  font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;line-height:1}
+.guess-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:-.2rem}
+.guess-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.guess-btn{border-radius:999px;padding:.55rem 1.5rem;font-weight:900;font-family:"Noto Serif TC",serif;
+  background:var(--indigo);color:var(--panel);border:1.5px solid var(--indigo)}
+.guess-btn.ghost{background:var(--panel);color:var(--indigo)}
+.guess-reveal{margin-top:1rem;border-top:1px solid var(--line);padding-top:.9rem}
+.cmp-row{display:grid;grid-template-columns:6.5em 1fr 4.6em;align-items:center;gap:.7rem;margin:.45rem 0}
+.cmp-row .cmp-label{font-weight:700;font-size:.95rem;text-align:right}
+.cmp-row .cmp-num{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.cmp-track{display:block;height:16px;border-radius:99px;background:var(--indigo-soft);overflow:hidden}
+.cmp-fill{display:block;height:100%;border-radius:99px;width:0;transition:width .8s cubic-bezier(.22,.8,.24,1)}
+.cmp-fill.guess-fill{background:var(--gold)}
+.cmp-fill.actual-fill{background:var(--indigo)}
+.cmp-fill.actual-fill.c-verm{background:var(--verm)}
+.cmp-fill.actual-fill.c-teal{background:var(--teal)}
+.cmp-fill.actual-fill.c-gold{background:var(--gold)}
+@media (prefers-reduced-motion: reduce){.cmp-fill{transition:none}}
+@media (max-width:520px){.cmp-row{grid-template-columns:4.6em 1fr 3.9em;gap:.5rem}
+  .cmp-row .cmp-label{font-size:.88rem}.cmp-row .cmp-num{font-size:1.05rem}}
+.diff-badge{display:inline-block;font-weight:900;border-radius:999px;padding:.2rem .9rem;margin:.5rem 0 .2rem;
+  background:var(--gold-soft);color:var(--gold)}
+.guess-def{color:var(--muted);margin:.45rem 0}
+.guess-take{color:var(--verm);font-weight:700;margin:.3rem 0}
+.sum-row{border-top:1px solid var(--line);padding:.7rem 0 .55rem}
+.sum-row:first-of-type{border-top:none}
+.sum-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.sum-head .sum-label{font-weight:700}
+.sum-head .sum-nums{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.94rem}
+.sum-head .sum-nums b{font-family:"Noto Serif TC",serif;font-size:1.35rem;color:var(--indigo)}
+.sum-track{position:relative;display:block;height:14px;border-radius:99px;background:var(--indigo-soft);margin-top:.35rem}
+.sum-fill{display:block;height:100%;border-radius:99px;background:var(--indigo)}
+.sum-fill.c-verm{background:var(--verm)} .sum-fill.c-teal{background:var(--teal)} .sum-fill.c-gold{background:var(--gold)}
+.sum-marker{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--gold);
+  box-shadow:0 0 0 1.5px var(--panel)}
+.sum-legend{color:var(--muted);font-size:.85rem;margin:.4rem 0 0}
+.sum-avg{font-size:1.05rem;margin:.8rem 0 0}
+.sum-avg b{color:var(--verm);font-family:"Noto Serif TC",serif;font-size:1.3rem}
+
+/* forest plot */
+.forest-sub{color:var(--muted);margin:0 0 .8rem;font-size:.98rem}
+.forest-controls{display:flex;gap:.6rem 1.4rem;flex-wrap:wrap;margin-bottom:.7rem}
+.forest-controls .ctl{display:flex;align-items:center;gap:.45rem;font-size:.9rem;font-weight:700;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{padding:.3rem .85rem;font-weight:700;font-size:.88rem;color:var(--muted);min-height:2rem}
+.seg button[aria-pressed="true"]{background:var(--verm);color:#fff}
+.forest{--label-w:11.5em;--val-w:4.2em;border:1px solid var(--line);border-radius:.9rem;
+  padding:.6rem .8rem .45rem;background:var(--panel);margin-bottom:.55rem}
+@media (max-width:680px){.forest{--label-w:7.4em;--val-w:3.4em;padding:.5rem .45rem .35rem}}
+.f-row{display:grid;grid-template-columns:var(--label-w) 1fr var(--val-w);align-items:center;
+  width:100%;text-align:left;padding:.1rem .3rem;border-radius:.5rem;min-height:1.9rem}
+.f-row:hover{background:var(--indigo-soft)}
+.f-row[aria-pressed="true"]{background:var(--verm-soft);box-shadow:inset 0 0 0 1px var(--verm)}
+.f-label{font-size:.92rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:.6rem}
+@media (max-width:680px){.f-label{font-size:.8rem}}
+.f-plot{position:relative;height:1.4rem;background-image:var(--grid-img,none);
+  background-size:var(--grid-size,auto);background-position:var(--grid-pos,0 0);background-repeat:no-repeat}
+.f-ci{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--indigo);border-radius:2px;
+  transition:left .6s cubic-bezier(.22,.8,.24,1),width .6s cubic-bezier(.22,.8,.24,1)}
+.f-ci::before,.f-ci::after{content:"";position:absolute;top:50%;width:2px;height:10px;margin-top:-5px;background:inherit}
+.f-ci::before{left:0}.f-ci::after{right:0}
+.f-point{position:absolute;top:50%;border-radius:50%;background:var(--indigo);z-index:1;
+  transform:translate(-50%,-50%);transition:left .6s cubic-bezier(.22,.8,.24,1)}
+.f-row.outlier .f-ci,.f-row.outlier .f-point{background:var(--verm)}
+.f-row.outlier .f-label,.f-row.outlier .f-val{color:var(--verm);font-weight:700}
+.f-arrow{position:absolute;right:0;top:50%;transform:translateY(-50%);color:var(--verm);
+  font-weight:900;font-size:.85rem;white-space:nowrap}
+.f-val{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;font-size:.92rem}
+.f-diamond-row{border-top:1px solid var(--line);margin-top:.35rem;padding-top:.4rem}
+.f-diamond-row .f-label{font-weight:900}
+.f-diamond{position:absolute;top:50%;height:18px;transform:translateY(-50%);background:var(--verm);
+  clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%);
+  transition:left .6s cubic-bezier(.22,.8,.24,1),width .6s cubic-bezier(.22,.8,.24,1)}
+.f-axis{display:grid;grid-template-columns:var(--label-w) 1fr var(--val-w);padding:0 .3rem}
+.f-axis .ticks{position:relative;height:1.4rem}
+.f-axis .tick{position:absolute;transform:translateX(-50%);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.f-axis-title{text-align:center;color:var(--muted);font-size:.82rem}
+.forest-legend{color:var(--muted);font-size:.85rem;margin:0 0 .9rem}
+@media (prefers-reduced-motion: reduce){.f-ci,.f-point,.f-diamond{transition:none}}
+
+/* red lines */
+.redlines{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.5rem}
+@media (max-width:680px){.redlines{grid-template-columns:1fr}}
+.redlines .no{border:1.5px solid var(--verm);background:var(--verm-soft);border-radius:.9rem;padding:1rem 1.15rem}
+.redlines .yes{border:1.5px solid var(--teal);background:var(--teal-soft);border-radius:.9rem;padding:1rem 1.15rem}
+.redlines h3{margin-bottom:.4rem}
+.redlines ul{margin:0;font-size:1rem}
+
+/* controls */
+.controls{max-width:1120px;margin:0 auto;padding:.7rem 1rem 1.4rem;display:flex;align-items:center;gap:.7rem}
+.nav-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.5rem 1.25rem;font-weight:700}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.progress{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--verm);border-radius:99px;transition:width .4s}
+.counter{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);min-width:3.4em;text-align:center}
+.hint{max-width:1120px;margin:0 auto;padding:0 1rem 1.6rem;color:var(--muted);font-size:.88rem;text-align:center}
+
+/* notes + overview */
+.notes{max-width:1120px;margin:0 auto;padding:0 1rem 1rem;display:none}
+.notes.open{display:block}
+.notes .box{border:1px dashed var(--gold);background:var(--gold-soft);border-radius:.9rem;padding:.9rem 1.15rem}
+.notes b{color:var(--gold)}
+.overview{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);
+  padding:1.2rem;overflow:auto;display:none}
+.overview.open{display:block}
+.overview h2{font-size:1.4rem;margin-bottom:1rem}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem;max-width:1120px;margin:0 auto}
+.ov-card{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:.9rem;padding:1rem}
+.ov-card .no{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--verm)}
+.ov-card .t{display:block;font-weight:700;margin-top:.2rem}
+.ov-card .s{display:block;color:var(--muted);font-size:.88rem;margin-top:.15rem}
+.ov-close{position:sticky;top:0;float:right}
+
+/* handout */
+.handout{display:none;max-width:820px;margin:0 auto;padding:1.4rem 1.1rem 3rem}
+.handout.open{display:block}
+.handout .sheet{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;box-shadow:var(--shadow);
+  padding:clamp(1.4rem,4vw,2.8rem)}
+.handout h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:900}
+.handout .deck-sub{color:var(--muted);margin:.3rem 0 1.4rem}
+.handout h2{font-size:1.35rem;margin:1.9rem 0 .6rem;padding-bottom:.35rem;border-bottom:2px solid var(--verm)}
+.handout table{width:100%;border-collapse:collapse;margin:.7rem 0;font-size:.96rem}
+.handout th,.handout td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+.handout th{background:var(--indigo-soft)}
+.handout ul,.handout ol{padding-left:1.3em}
+.handout li{margin:.35em 0}
+.handout-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1rem}
+.handout-actions .tool-btn{padding:.55rem 1.2rem}
+@media print{
+  .topbar,.deck-wrap,.controls,.hint,.notes,.overview,.handout-actions{display:none!important}
+  .handout{display:block;max-width:none;padding:0}
+  .handout .sheet{box-shadow:none;border:none}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="course">AI Agent 資訊圖表方法學 <span>· 第 1 週</span></div>
+  <div class="mode-switch" role="group" aria-label="檢視模式">
+    <button id="modeDeck" aria-pressed="true">簡報</button>
+    <button id="modeHandout" aria-pressed="false">講義</button>
+  </div>
+  <button class="tool-btn" id="notesBtn" aria-pressed="false">講者備註</button>
+  <button class="tool-btn" id="overviewBtn">總覽</button>
+</header>
+
+<!-- ===================== DECK ===================== -->
+<div id="deckView">
+  <div class="deck-wrap">
+    <div class="viewport" id="viewport">
+      <div class="track" id="track">
+
+        <section class="slide cover" data-title="封面" data-note="開場：這門課每週的簡報就是互動網頁，講義同步附在同一頁，課後同學可自行翻閱。今天只簡單介紹內容與要求，不深入方法學與圖表理論。">
+          <div class="week">01<small>第 一 週</small></div>
+          <h1>課程介紹</h1>
+          <p class="sub">AI Agent 資訊圖表方法學——用 AI Agent 把人文社會問題，做成可以探索的互動網頁資訊圖表。</p>
+          <div class="meta">
+            <span class="chip">16 週 · 每週約 100 分鐘</span>
+            <span class="chip">專題 3–5 人一組</span>
+            <span class="chip">不需程式基礎</span>
+          </div>
+        </section>
+
+        <section class="slide" data-title="數字開場：Agent 落差" data-note="0–30 分鐘開場鉤子，改成先猜再揭曉：每題先讓全班喊一個共識百分比（或舉手選區間），教師把滑桿拉到共識值再按揭曉，對照猜測與實際差多少、是高估還是低估。三題走完看總結：88% → 62% → 23% 的落差。重點不是猜中，而是示範每個數字都要問定義、分母與來源——這正是本課的方法。">
+          <div class="kicker">為什麼現在學 <span class="time">0–30 分鐘 · 先猜，再揭曉</span></div>
+          <h2>大家都在試，<br>真正用好的人還很少</h2>
+          <div id="agentGame"></div>
+          <p class="src">來源：McKinsey《The state of AI in 2025: Agents, innovation, and transformation》（2025 年 11 月）。全球線上調查，1,993 位受訪者、105 個國家，2025 年 6 月 25 日至 7 月 29 日實施，受訪者自我回報所屬組織狀況。<a href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai" target="_blank" rel="noopener">原始報告 ↗</a></p>
+        </section>
+
+        <section class="slide" data-title="數字開場：技能與查證" data-note="兩個分頁各三題，同樣先猜再揭曉：職場技能（提醒 WEF 是雇主預期、不是已發生的事實）、台灣學生（用得多、查證少，第三題揭曉前先問同學覺得查證比例會比使用比例高還是低）。時間緊可只玩一組。收尾：工具普及不等於判斷普及，這門課補的就是判斷。下一頁換一個問題：圖表本身有用嗎？那與生成式 AI 無關，是這門課另一半的證據基礎。">
+          <div class="kicker">為什麼現在學 <span class="time">0–30 分鐘 · 切分頁、先猜再揭曉</span></div>
+          <h2>工具普及了，判斷還沒</h2>
+          <div class="tabs" id="whyTabs" role="group" aria-label="兩組數據"></div>
+          <div id="whyGame"></div>
+          <p class="src" id="whySrc"></p>
+        </section>
+
+        <section class="slide" data-title="圖表有用嗎？森林圖" data-note="這一頁與生成式 AI 無關，回答的是：資訊圖表本身對學習有沒有效？先讓同學看 12 項分布、問哪一項不合理，再切換「完整尺度」看離群值如何壓縮其他研究，切換菱形看平均從論文值 1.599 降到剔除離群值的 1.018。Cohen 的 0.2／0.5／0.8 只是慣例刻度（淡色虛線），不是對照組，所以不畫成長條；I² = 96% 表示研究彼此差異極大，平均數代表性低。收尾：連後設分析的平均都要查，同學之後做專題更要核實每個數字。">
+          <div class="kicker">為什麼學圖表 <span class="time">0–30 分鐘 · 點研究、切換尺度與菱形</span></div>
+          <h2>圖表有用嗎？<br>先看 12 項研究，不要先看平均</h2>
+          <div id="forestChart"></div>
+          <div class="chart-detail" id="forestDetail" aria-live="polite"></div>
+          <p class="src">來源：Elaldı &amp; Çifçi（2021）《The effectiveness of using infographics on academic achievement》，Journal of Pedagogical Research 5(4)，92–118。納入 2016–2019 年 12 項研究（期刊論文 6 項、碩博士論文 6 項），異質性 I² = 96.0%；逐篇信賴區間為依論文附錄數據回推近似，剔除離群值的整體效果為依附錄數據重算。<a href="https://doi.org/10.33902/JPR.2021473498" target="_blank" rel="noopener">原始論文 ↗</a></p>
+        </section>
+
+        <section class="slide" data-title="這門課要做什麼" data-note="0–30 分鐘。展示高等教育、電影產業互動網頁範例（可另開試跑頁示範點選與框選）。強調：程式由 Agent 生成，學員負責問題、判斷與責任。">
+          <div class="kicker">這門課要做什麼 <span class="time">0–30 分鐘</span></div>
+          <h2>你指揮 Agent，<br>不寫程式，但為結論負責</h2>
+          <p class="lead">你不需要先學會程式設計。你要學的是提出好問題、蒐集與判斷資料、選擇圖表、指揮 Agent 製作，並核實結果。</p>
+          <div class="not-row">
+            <div class="item"><b>提出問題</b><span>把議題變成可回答的問題</span></div>
+            <div class="item"><b>判斷資料</b><span>來源、分母、分類與限制</span></div>
+            <div class="item"><b>選擇圖表</b><span>什麼圖回答什麼問題</span></div>
+            <div class="item"><b>核實產出</b><span>數字回溯原始資料</span></div>
+          </div>
+          <div class="cols">
+            <div class="card"><span class="tag i">範例主題</span><h3>高等教育</h3><p>科系消長、學校比較、學費、畢業出路、城鄉與性別差異。</p></div>
+            <div class="card"><span class="tag v">範例主題</span><h3>電影產業觀察</h3><p>票房、類型、年代、產製國家、影展與串流平台。</p></div>
+          </div>
+          <p style="color:var(--muted)">也可以選其他人文社會主題——條件是資料拿得到、問題回答得了、限制說得清楚。</p>
+        </section>
+
+        <section class="slide" data-title="教學目標" data-note="30–55 分鐘課程介紹。教學目標講「學完要能做什麼」，不要逐字念卡片：四種能力最後都會在期末專題與評量中出現。特別強調不以寫程式為目標，但要能指揮 Agent 並為結論負責；下一頁再講用什麼授課方式達成。">
+          <div class="kicker">教學目標 <span class="time">30–55 分鐘</span></div>
+          <h2>學完這門課，<br>你要能獨立完成什麼？</h2>
+          <p class="lead">目標不是背工具操作，而是把一個人文社會問題，做成證據站得住、讀者看得懂的互動資訊圖表。</p>
+          <div class="cols">
+            <div class="card"><span class="tag i">問題意識</span><h3>1. 問對問題</h3><p>把議題框定成可回答的問題，說清讀者、脈絡、範圍與限制。</p><p class="goal-evidence"><b>期末證據</b>　專題框定與敘事線框</p></div>
+            <div class="card"><span class="tag t">資料判斷</span><h3>2. 判讀資料</h3><p>自行蒐集與清理資料，檢查來源、分母、分類、樣本偏差，並做好去識別化。</p><p class="goal-evidence"><b>期末證據</b>　資料集、資料日誌與來源附錄</p></div>
+            <div class="card"><span class="tag g">視覺溝通</span><h3>3. 選圖成圖</h3><p>依比較、趨勢、分布與關係選擇圖表並說明理由，避免誤導編碼，做成手機也能讀的互動網頁。</p><p class="goal-evidence"><b>期末證據</b>　每週圖表練習與期末網頁</p></div>
+            <div class="card"><span class="tag v">Agent 協作</span><h3>4. 指揮並核實 Agent</h3><p>用任務卡指揮 Agent 整理、分析與生成，再逐項驗收渲染、互動與數字，為結論負責。</p><p class="goal-evidence"><b>期末證據</b>　任務卡、核查紀錄與方法學反思</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="授課方式" data-note="30–55 分鐘課程介紹。授課方式先講形式：每週用互動網頁簡報取代 PPT，並附講義；再走四個階段，讓同學知道不是聽完才做，而是每週小步實作、發佈與驗收。工具分工後面另有專頁，這裡不展開操作。">
+          <div class="kicker">授課方式 <span class="time">30–55 分鐘</span></div>
+          <h2>每週一頁互動簡報，邊看邊做</h2>
+          <p class="lead">每週課程以互動網頁取代 PPT 簡報，並提供講義；課堂先示範與討論，接著練習或實作，作品當週發佈、驗收。</p>
+          <div class="method-flow">
+            <div class="method-step"><span class="no">1</span><span class="when">每週課堂</span><h3>看懂示範</h3><p>用互動圖表先猜、再揭曉、再討論定義與限制；講義同步附在簡報中，課後可自行翻閱。</p></div>
+            <div class="method-step"><span class="no">2</span><span class="when">第 2–6 週</span><h3>練習與方法</h3><p>第 2–5 週用電影產業練習資料學圖表類型與 Vega-Lite，第 6 週學 F6 方法學與 Agent 工作流；作品發佈到個人 repo。</p></div>
+            <div class="method-step"><span class="no">3</span><span class="when">第 7–13 週</span><h3>小組專題實作</h3><p>第 7 週起 3–5 人一組實地做主題專題，自行蒐集資料，依 F6 推進框定、清理、敘事、選圖與製作，每週里程碑、每週更新 repo 與專題頁；課堂以 Muse 空間預覽驗收。</p></div>
+            <div class="method-step"><span class="no">4</span><span class="when">第 14–16 週</span><h3>整合、布署與發表</h3><p>第 14–15 週整合與正式布署，模板／方法學手冊併入第 15 週收尾，第 16 週期末發表互動專題；正式布署／繳交為第 15、16 週，以 GitHub Pages 布署連結與 repo 為準。</p></div>
+          </div>
+          <p style="color:var(--muted)">教師提供資料來源入口，不提供現成專題資料集；每週小步繳交，不到期末才一次完成。</p>
+        </section>
+
+        <section class="slide" data-title="十六週地圖" data-note="點各階段快速走一遍。提醒兩個節奏：第 2–5 週用電影產業練習資料學圖表、第 6 週學 F6 方法學；專題從第 7 週啟動，資料自己蒐集，每週里程碑、每週更新 repo 與專題頁。">
+          <div class="kicker">十六週地圖 <span class="time">點階段看每週內容</span></div>
+          <h2>一學期，從圖表基礎到互動專題</h2>
+          <div class="stages" id="stages"></div>
+          <div class="stage-detail" id="stageDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="slide" data-title="F6 方法學預告" data-note="只預告，不細講：F6 第 6 週正式講解，第 7 週起在專題中實地實作。今天讓同學先記住六個 F。">
+          <div class="kicker">方法學預告 <span class="time">第 6 週正式講解</span></div>
+          <h2>F6 循環：六步完成一個專題</h2>
+          <div class="f6" id="f6"></div>
+          <div class="f6-detail" id="f6Detail" aria-live="polite"></div>
+          <p style="color:var(--muted)">原則：Agent 負責加速蒐集、整理、分析草稿與程式生成；學員負責問題意識、脈絡詮釋、資料判斷與最終責任。關鍵數字必須能回溯到原始資料。</p>
+        </section>
+
+        <section class="slide" data-title="專題要求" data-note="30–55 分鐘。講清三件事：3–5 人一組、資料自行蒐集、產出是互動網頁並上 GitHub。教師只給資料來源入口，不給現成專題資料集。">
+          <div class="kicker">專題要求 <span class="time">30–55 分鐘</span></div>
+          <h2>期末交一個互動網頁專題</h2>
+          <ul>
+            <li><b>3–5 人一組</b>，主題式專題，<b>資料自行蒐集</b>；第 7 週專題啟動、框定即建 repo，每週更新 repo 與專題頁</li>
+            <li>產出：互動網頁資訊圖表，電腦與手機都能閱讀</li>
+            <li>每組至少上傳 GitHub，repo 預設公開；敏感主題才申請私人例外</li>
+            <li>附個人資料日誌／編碼紀錄與方法學反思</li>
+          </ul>
+          <div class="cols">
+            <div class="card"><span class="tag t">第 8 週 · 官方資料</span><h3>官方與開放資料</h3><p>政府資料開放平臺（data.gov.tw）、內政部社會經濟資料服務平台 SEGIS（鄉鎮市村里層級空間統計）。</p></div>
+            <div class="card"><span class="tag g">第 9 週 · 社群意見</span><h3>社群意見與自蒐</h3><p>可用 muse.ai 蒐集 Instagram／Threads 公開社群意見；只蒐公開內容、去識別化，並註明樣本偏差。</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="評量方式" data-note="55–80 分鐘。點三個區塊逐項說明。關鍵訊息：不以程式碼撰寫能力評分；評量指揮 Agent、判斷、驗收與負責。">
+          <div class="kicker">評量方式 <span class="time">55–80 分鐘 · 點區塊看細項</span></div>
+          <h2>不考寫程式，考判斷與負責</h2>
+          <div class="assess" id="assess">
+            <button class="a1" data-i="0" aria-pressed="true">30%<small>階段成果</small></button>
+            <button class="a2" data-i="1" aria-pressed="false">45%<small>期末互動專題</small></button>
+            <button class="a3" data-i="2" aria-pressed="false">25%<small>工具箱與反思</small></button>
+          </div>
+          <div class="assess-detail" id="assessDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="slide" data-title="工具" data-note="工具只介紹分工，不操作。特別講清：Muse 空間是課堂預覽驗收，GitHub Pages 連結才是正式繳交；檔案預覽只顯示程式碼不算完成。">
+          <div class="kicker">工具 <span class="time">四件工具，各司其職</span></div>
+          <h2>Agent 製作，GitHub 交件</h2>
+          <div class="cols">
+            <div class="card"><span class="tag i">Agent 平台</span><h3>Muse AI</h3><p>免費額度每週重置，課程任務以免費方案能完成為準。</p></div>
+            <div class="card"><span class="tag v">圖表語言</span><h3>Vega-Lite</h3><p>教學與期末同一套；第 2 週實作時五分鐘介紹，你只填 <code>data</code>、<code>mark</code>、<code>encoding</code>。ECharts／完整 Vega 例外核准在第 12 週選圖診所。</p></div>
+            <div class="card"><span class="tag t">正式繳交</span><h3>GitHub Pages</h3><p>預設靜態布署；框架專題才用 Netlify／Vercel。每週作品都發佈到個人課程 repo，專題正式布署／繳交為第 15、16 週。</p></div>
+            <div class="card"><span class="tag g">課堂預覽</span><h3>Muse 空間</h3><p>課堂即時預覽與驗收：圖有渲染、互動能操作、數字對得回資料，才算完成。</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="本週實作：建立個人課程 repo" data-note="80–100 分鐘，課堂示範一次、課間完成。發公版首頁 HTML。提醒：第 1 週只上傳 index.html，作品還沒上傳前不要先加連結，會 404。">
+          <div class="kicker">本週實作 <span class="time">80–100 分鐘示範 · 課間完成</span></div>
+          <h2>建立你的個人課程 repo</h2>
+          <div class="steps" id="steps"></div>
+          <div class="step-detail" id="stepDetail" aria-live="polite"></div>
+          <p style="color:var(--muted)">之後每週作品放進 <code>week02/</code>、<code>week03/</code>、<code>week04/</code>、<code>week05/</code>，首頁再加連結。期末小組專題另建小組 repo，個人首頁只放專題連結與反思。</p>
+        </section>
+
+        <section class="slide" data-title="公開 repo 紅線" data-note="公開是預設，所以紅線第 1 週就要講清楚。原始資料放 LMS／共享資料夾，repo 只放清理後、去識別化資料。">
+          <div class="kicker">公開 repo 紅線 <span class="time">第 1 週就要記住</span></div>
+          <h2>公開之前，先守住這條線</h2>
+          <div class="redlines">
+            <div class="no"><h3>✕ 不放進公開 repo</h3>
+              <ul><li>個人資料</li><li>原始訪談／問卷資料</li><li>密鑰與帳號憑證</li><li>沒有使用權利的圖片</li></ul></div>
+            <div class="yes"><h3>✓ 放這裡才對</h3>
+              <ul><li>原始蒐集資料 → 學校 LMS／共享資料夾</li><li>repo 只放清理後、去識別化資料</li><li>資料來源附錄與核查紀錄</li><li>有權利使用的影像</li></ul></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="本週作業" data-note="課堂活動：現在寫下 2–3 個有興趣的主題。收尾確認三項作業與繳交方式，下週帶著 Pages 連結來上第 2 週長條圖。">
+          <div class="kicker">本週作業 <span class="time">下週上課前完成</span></div>
+          <h2>帶著你的首頁連結，來上第 2 週</h2>
+          <ul>
+            <li><b>個人課程 GitHub Pages 連結</b>——首頁能打開，繳交給教師</li>
+            <li><b>建立 Muse 帳號</b>——確認能登入使用</li>
+            <li><b>主題興趣清單</b>——2–3 個有興趣的主題與初步資料來源</li>
+          </ul>
+          <div class="card" style="margin-top:1rem"><span class="tag v">課堂活動 · 現在</span>
+            <h3>寫下你有興趣的主題</h3>
+            <p>什麼人文社會問題讓你好奇？高等教育、電影、地方文化、性別與勞動、媒體再現、都市生活、環境、歷史記憶……先寫下來，資料拿不拿得到，第 7 週專題啟動時再一起判斷。</p></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="notes" id="notes"><div class="box"><b>講者備註</b><p id="notesText" style="margin:.3rem 0 0"></p></div></div>
+
+  <div class="controls">
+    <button class="nav-btn" id="prevBtn">← 上一頁</button>
+    <div class="progress"><i id="progressBar"></i></div>
+    <div class="counter" id="counter">1 / 15</div>
+    <button class="nav-btn" id="nextBtn">下一頁 →</button>
+  </div>
+  <p class="hint">鍵盤 ← → 或空白鍵翻頁 · 手機可左右滑動 · 「總覽」跳到任一頁 · 「講義」看全文與下載</p>
+</div>
+
+<!-- ===================== HANDOUT ===================== -->
+<div class="handout" id="handoutView">
+  <div class="handout-actions">
+    <button class="tool-btn" id="downloadMd">下載講義（Markdown）</button>
+    <button class="tool-btn" id="copyMd">複製講義全文</button>
+    <span id="copyMsg" style="align-self:center;color:var(--teal);font-weight:700"></span>
+  </div>
+  <article class="sheet">
+    <h1>第 1 週講義｜課程介紹</h1>
+    <p class="deck-sub">AI Agent 資訊圖表方法學課程 · 16 週，每週約 100 分鐘</p>
+
+    <h2>為什麼現在學：三組數字</h2>
+    <p><b>Agent 落差（McKinsey，2025）</b>：88% 的組織至少在一個部門常規使用 AI，62% 至少在試驗 AI Agent，但只有 23% 已在某處擴大布署。大家都在試，真正用好的人還很少——會指揮 Agent、驗收產出，正是稀缺能力。（全球調查 1,993 位受訪者、105 個國家，2025 年 6–7 月實施；<a href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai" target="_blank" rel="noopener">原始報告</a>）</p>
+    <p><b>職場技能（WEF《Future of Jobs Report 2025》）</b>：86% 的雇主預期 AI 與資訊處理將在 2030 年前改變企業；39% 的現有技能組合預期在 2025–2030 年轉變或過時；約七成雇主視分析思考為核心技能，成長最快的技能是 AI 與大數據。這是逾 1,000 家雇主的預期調查，不是已發生的事實。（<a href="https://www.weforum.org/publications/the-future-of-jobs-report-2025/" target="_blank" rel="noopener">原始報告</a>）</p>
+    <p><b>台灣學生（兒福聯盟，2025）</b>：62.5% 的國高中生至少每週使用一次生成式 AI、20.9% 至少每天使用，但只有 39.4% 經常或總是查證 AI 資訊真偽。工具普及了，判斷還沒——這正是本課核實步驟要補的落差。（有效問卷 6,122 份；<a href="https://www.children.org.tw/news/news_detail/3397" target="_blank" rel="noopener">原始調查</a>）</p>
+    <h2>圖表有用嗎？證據怎麼看</h2>
+    <p>這一節與生成式 AI 無關，回答的是資訊圖表本身對學習有沒有效。</p>
+    <p><b>圖表證據（Elaldı &amp; Çifçi, 2021）</b>：後設分析整合 12 項課堂實驗，11 項效果為正、1 項為負，中位效果約 0.8 個標準差。論文報告的整體平均 g=1.599 被一項不合理的極端值（g=10.757，兩組差近 11 個標準差）拉高，剔除後重算約 1.02；研究間異質性 I²=96%，平均數代表性低。例如 Çifçi (2016) 地理課（113 人、6 週）後測 71.57 分對 62.31 分，g=0.752。證據支持資訊圖表教材通常有助於測驗表現，但幅度因學科、期間與設計而異，不能承諾任何一門課都有同樣效果；「大腦處理視覺快 60,000 倍」這類查無出處的說法，本課不採用。（<a href="https://doi.org/10.33902/JPR.2021473498" target="_blank" rel="noopener">原始論文</a>）</p>
+
+    <h2>這門課要做什麼</h2>
+    <p>用 AI Agent 把人文社會問題做成互動網頁資訊圖表。你不需要先學會程式設計；你要學的是提出好問題、蒐集與判斷資料、選擇圖表、指揮 Agent 製作，並核實結果、為結論負責。</p>
+    <p>範例主題：高等教育（科系消長、學校比較、畢業出路）、電影產業觀察（票房、類型、年代、產製國家）。也可以選其他人文社會主題，條件是資料拿得到、問題回答得了、限制說得清楚。</p>
+
+    <h2>教學目標</h2>
+    <p>學完這門課，你要能把一個人文社會問題，做成證據站得住、讀者看得懂的互動資訊圖表。目標不是背工具操作，而是養成四種可遷移的能力：</p>
+    <ol>
+      <li><b>問對問題</b>：把議題框定成可回答的問題，說清讀者、脈絡、範圍與限制。期末證據是專題框定與敘事線框。</li>
+      <li><b>判讀資料</b>：自行蒐集與清理資料，檢查來源、分母、分類、樣本偏差，並做好去識別化。期末證據是資料集、資料日誌與來源附錄。</li>
+      <li><b>選圖成圖</b>：依比較、趨勢、分布與關係選擇圖表並說明理由，避免誤導編碼，做成手機也能讀的互動網頁。期末證據是每週圖表練習與期末網頁。</li>
+      <li><b>指揮並核實 Agent</b>：用任務卡指揮 Agent 整理、分析與生成，再逐項驗收渲染、互動與數字，為結論負責。期末證據是任務卡、核查紀錄與方法學反思。</li>
+    </ol>
+
+    <h2>授課方式</h2>
+    <p>每週課程以互動網頁取代 PPT 簡報，並提供講義；課堂先示範與討論，接著練習或實作，作品當週發佈、驗收。</p>
+    <ol>
+      <li><b>每週課堂——看懂示範</b>：用互動圖表先猜、再揭曉、再討論定義與限制；講義同步附在簡報中，課後可自行翻閱。</li>
+      <li><b>第 2–6 週——練習與方法</b>：第 2–5 週用電影產業練習資料學圖表類型與 Vega-Lite，第 6 週學 F6 方法學與 Agent 工作流；作品發佈到個人 repo。</li>
+      <li><b>第 7–13 週——小組專題實作</b>：第 7 週起 3–5 人一組實地做主題專題，自行蒐集資料，依 F6 推進框定、清理、敘事、選圖與製作，每週里程碑、每週更新 repo 與專題頁；課堂以 Muse 空間預覽驗收。</li>
+      <li><b>第 14–16 週——整合、布署與發表</b>：第 14–15 週整合與正式布署，模板／方法學手冊併入第 15 週收尾，第 16 週期末發表互動專題；正式布署／繳交為第 15、16 週，以 GitHub Pages 布署連結與 repo 為準。</li>
+    </ol>
+    <p>教師提供資料來源入口，不提供現成專題資料集；每週小步繳交，不到期末才一次完成。</p>
+
+    <h2>十六週地圖</h2>
+    <table>
+      <tr><th>階段</th><th>週次</th><th>內容</th></tr>
+      <tr><td>基礎</td><td>1</td><td>課程介紹、建立個人課程 repo</td></tr>
+      <tr><td>圖表</td><td>2–5</td><td>第 2 週視覺編碼與長條圖、第 3 週趨勢與時間、第 4 週分布與關係、第 5 週組成與比例（圓餅好壞案例、Treemap、Marimekko、華夫圖、100% 堆疊長條；電影產業練習資料）</td></tr>
+      <tr><td>方法</td><td>6</td><td>F6 方法學與 Muse Agent 工作流</td></tr>
+      <tr><td>專題實作</td><td>7–13</td><td>第 7 週專題啟動（框定即建 repo）、第 8 週官方資料（data.gov.tw／SEGIS）、第 9 週社群意見（Instagram／Threads）、第 10 週資料清理、第 11 週洞察敘事、第 12 週地理、網絡與選圖診所、第 13 週版面、色彩、手機與無障礙；自第 7 週起每週里程碑、每週更新 repo 與專題頁</td></tr>
+      <tr><td>整合布署</td><td>14–15</td><td>第 14 週互動整合與核實、第 15 週正式布署；模板／方法學手冊併入第 15 週收尾</td></tr>
+      <tr><td>發表</td><td>16</td><td>期末專題發表；正式布署／繳交為第 15、16 週</td></tr>
+    </table>
+    <p>F6 方法學：Frame 框定 → Fetch 蒐集 → Filter 清理 → Find 發現 → Form 成圖 → Fact-check 核實。第 6 週 F6 正式講解，第 7 週起在專題中實地實作。</p>
+
+    <h2>專題要求</h2>
+    <ul>
+      <li>3–5 人一組，主題式專題，資料自行蒐集；第 7 週專題啟動、框定即建 repo，每週更新 repo 與專題頁</li>
+      <li>產出：互動網頁資訊圖表，電腦與手機都能閱讀</li>
+      <li>每組至少上傳 GitHub，repo 預設公開；敏感主題才申請私人例外</li>
+      <li>附個人資料日誌／編碼紀錄與方法學反思</li>
+      <li>教師提供資料來源入口（第 8 週官方資料：政府資料開放平臺 data.gov.tw、社會經濟資料服務平台 SEGIS；第 9 週社群意見：可用 muse.ai 蒐集 Instagram／Threads 公開社群意見），不提供現成專題資料集</li>
+    </ul>
+
+    <h2>評量方式</h2>
+    <ul>
+      <li><b>階段成果 30%</b>：圖表練習（第 2–5 週）、第 7 週起每週專題里程碑（框定建 repo、資料入庫、清理資料檔、敘事草稿、主圖原型、套版、整合核實）</li>
+      <li><b>期末互動專題 45%</b>：網頁作品、GitHub repo、資料來源附錄、核查紀錄與第 16 週發表</li>
+      <li><b>方法學工具箱與反思 25%</b>：任務卡、模板、檢查清單、個人資料日誌與迭代紀錄（模板／方法學手冊併入第 15 週收尾）</li>
+      <li>不以程式碼撰寫能力評分；評量指揮 Agent、資料判斷、脈絡詮釋、選圖理由、核實與負責</li>
+    </ul>
+
+    <h2>工具</h2>
+    <ul>
+      <li><b>Muse AI</b>：Agent 平台，免費額度每週重置，課程任務以免費方案能完成為準</li>
+      <li><b>Vega-Lite</b>：預設圖表語言，教學與期末同一套；第 2 週實作時五分鐘介紹 JSON schema，你只填 <code>data</code>、<code>mark</code>、<code>encoding</code>；ECharts／完整 Vega 例外核准在第 12 週選圖診所</li>
+      <li><b>GitHub Pages</b>：預設靜態布署，專題正式布署／繳交為第 15、16 週；框架專題才用 Netlify／Vercel</li>
+      <li><b>Muse 空間</b>：課堂即時預覽與驗收；GitHub Pages 連結是正式繳交。檔案預覽只顯示程式碼不算完成——圖要渲染、互動能操作、數字對得回資料</li>
+    </ul>
+
+    <h2>本週實作：建立個人課程 repo</h2>
+    <ol>
+      <li>建立 GitHub 帳號與公開 repo，建議名稱 <code>ai-infographic-course</code></li>
+      <li>只上傳教師提供的公版首頁 <code>index.html</code>，把姓名改成自己的；這時不要上傳每週作品，首頁也不要先加每週連結</li>
+      <li>Settings → Pages 開啟 GitHub Pages（branch: main，資料夾: / root）</li>
+      <li>打開 Pages 連結確認首頁能看，把連結繳交給教師</li>
+    </ol>
+    <p>每週作品之後放進 <code>week02/</code>、<code>week03/</code>、<code>week04/</code>、<code>week05/</code> 等資料夾，首頁再加連結；作品還沒上傳前不要先加連結，會連到不存在的頁面。期末小組專題另建小組 repo，個人首頁只放專題連結與反思。</p>
+
+    <h2>公開 repo 紅線</h2>
+    <ul>
+      <li>不放個人資料、原始訪談／問卷資料、密鑰</li>
+      <li>不放沒有使用權利的圖片</li>
+      <li>原始蒐集資料放學校 LMS／共享資料夾，repo 只放清理後、去識別化資料與來源附錄</li>
+    </ul>
+
+    <h2>本週作業</h2>
+    <ol>
+      <li>個人課程 GitHub Pages 連結（首頁能打開）</li>
+      <li>建立 Muse 帳號</li>
+      <li>主題興趣清單：2–3 個有興趣的主題與初步資料來源</li>
+    </ol>
+  </article>
+</div>
+
+<!-- ===================== OVERVIEW ===================== -->
+<div class="overview" id="overview" role="dialog" aria-label="投影片總覽">
+  <button class="tool-btn ov-close" id="overviewClose">關閉 ✕</button>
+  <h2>投影片總覽</h2>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script type="text/plain" id="handoutMd"># 第 1 週講義｜課程介紹
+
+AI Agent 資訊圖表方法學課程
+
+## 為什麼現在學：三組數字
+
+- **Agent 落差（McKinsey，2025）**：88% 的組織至少在一個部門常規使用 AI，62% 至少在試驗 AI Agent，但只有 23% 已在某處擴大布署。全球調查 1,993 位受訪者、105 個國家，2025 年 6–7 月實施。原始報告：https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+- **職場技能（WEF《Future of Jobs Report 2025》）**：86% 的雇主預期 AI 與資訊處理將在 2030 年前改變企業；39% 的現有技能組合預期在 2025–2030 年轉變或過時；約七成雇主視分析思考為核心技能，成長最快的技能是 AI 與大數據。逾 1,000 家雇主的預期調查，不是已發生的事實。原始報告：https://www.weforum.org/publications/the-future-of-jobs-report-2025/
+- **台灣學生（兒福聯盟，2025）**：62.5% 的國高中生至少每週使用一次生成式 AI、20.9% 至少每天使用，但只有 39.4% 經常或總是查證 AI 資訊真偽。有效問卷 6,122 份。原始調查：https://www.children.org.tw/news/news_detail/3397
+## 圖表有用嗎？證據怎麼看
+
+這一節與生成式 AI 無關，回答的是資訊圖表本身對學習有沒有效。
+
+- **圖表證據（Elaldı & Çifçi, 2021）**：後設分析整合 12 項課堂實驗，11 項效果為正、1 項為負，中位效果約 0.8 個標準差。論文報告的整體平均 g=1.599 被一項不合理的極端值（g=10.757）拉高，剔除後重算約 1.02；研究間異質性 I²=96%，平均數代表性低。例如 Çifçi (2016) 地理課（113 人、6 週）後測 71.57 分對 62.31 分，g=0.752。證據支持資訊圖表教材通常有助於測驗表現，但幅度因學科、期間與設計而異；查無出處的誇大說法本課不採用。原始論文：https://doi.org/10.33902/JPR.2021473498
+
+## 這門課要做什麼
+
+用 AI Agent 把人文社會問題做成互動網頁資訊圖表。你不需要先學會程式設計；你要學的是提出好問題、蒐集與判斷資料、選擇圖表、指揮 Agent 製作，並核實結果、為結論負責。
+
+範例主題：高等教育（科系消長、學校比較、畢業出路）、電影產業觀察（票房、類型、年代、產製國家）。也可以選其他人文社會主題，條件是資料拿得到、問題回答得了、限制說得清楚。
+
+## 教學目標
+
+學完這門課，你要能把一個人文社會問題，做成證據站得住、讀者看得懂的互動資訊圖表。目標不是背工具操作，而是養成四種可遷移的能力：
+
+1. **問對問題**：把議題框定成可回答的問題，說清讀者、脈絡、範圍與限制。期末證據是專題框定與敘事線框。
+2. **判讀資料**：自行蒐集與清理資料，檢查來源、分母、分類、樣本偏差，並做好去識別化。期末證據是資料集、資料日誌與來源附錄。
+3. **選圖成圖**：依比較、趨勢、分布與關係選擇圖表並說明理由，避免誤導編碼，做成手機也能讀的互動網頁。期末證據是每週圖表練習與期末網頁。
+4. **指揮並核實 Agent**：用任務卡指揮 Agent 整理、分析與生成，再逐項驗收渲染、互動與數字，為結論負責。期末證據是任務卡、核查紀錄與方法學反思。
+
+## 授課方式
+
+每週課程以互動網頁取代 PPT 簡報，並提供講義；課堂先示範與討論，接著練習或實作，作品當週發佈、驗收。
+
+1. **每週課堂——看懂示範**：用互動圖表先猜、再揭曉、再討論定義與限制；講義同步附在簡報中，課後可自行翻閱。
+2. **第 2–6 週——練習與方法**：第 2–5 週用電影產業練習資料學圖表類型與 Vega-Lite，第 6 週學 F6 方法學與 Agent 工作流；作品發佈到個人 repo。
+3. **第 7–13 週——小組專題實作**：第 7 週起 3–5 人一組實地做主題專題，自行蒐集資料，依 F6 推進框定、清理、敘事、選圖與製作，每週里程碑、每週更新 repo 與專題頁；課堂以 Muse 空間預覽驗收。
+4. **第 14–16 週——整合、布署與發表**：第 14–15 週整合與正式布署，模板／方法學手冊併入第 15 週收尾，第 16 週期末發表互動專題；正式布署／繳交為第 15、16 週，以 GitHub Pages 布署連結與 repo 為準。
+
+教師提供資料來源入口，不提供現成專題資料集；每週小步繳交，不到期末才一次完成。
+
+## 十六週地圖
+
+| 階段 | 週次 | 內容 |
+|---|---|---|
+| 基礎 | 1 | 課程介紹、建立個人課程 repo |
+| 圖表 | 2–5 | 第 2 週視覺編碼與長條圖、第 3 週趨勢與時間、第 4 週分布與關係、第 5 週組成與比例（圓餅好壞案例、Treemap、Marimekko、華夫圖、100% 堆疊長條；電影產業練習資料） |
+| 方法 | 6 | F6 方法學與 Muse Agent 工作流 |
+| 專題實作 | 7–13 | 第 7 週專題啟動（框定即建 repo）、第 8 週官方資料（data.gov.tw／SEGIS）、第 9 週社群意見（Instagram／Threads）、第 10 週資料清理、第 11 週洞察敘事、第 12 週地理、網絡與選圖診所、第 13 週版面、色彩、手機與無障礙；自第 7 週起每週里程碑、每週更新 repo 與專題頁 |
+| 整合布署 | 14–15 | 第 14 週互動整合與核實、第 15 週正式布署；模板／方法學手冊併入第 15 週收尾 |
+| 發表 | 16 | 期末專題發表；正式布署／繳交為第 15、16 週 |
+
+F6 方法學：Frame 框定 → Fetch 蒐集 → Filter 清理 → Find 發現 → Form 成圖 → Fact-check 核實。第 6 週 F6 正式講解，第 7 週起在專題中實地實作。
+
+## 專題要求
+
+- 3–5 人一組，主題式專題，資料自行蒐集；第 7 週專題啟動、框定即建 repo，每週更新 repo 與專題頁
+- 產出：互動網頁資訊圖表，電腦與手機都能閱讀
+- 每組至少上傳 GitHub，repo 預設公開；敏感主題才申請私人例外
+- 附個人資料日誌／編碼紀錄與方法學反思
+- 教師提供資料來源入口（第 8 週官方資料：政府資料開放平臺 data.gov.tw、社會經濟資料服務平台 SEGIS；第 9 週社群意見：可用 muse.ai 蒐集 Instagram／Threads 公開社群意見），不提供現成專題資料集
+
+## 評量方式
+
+- 階段成果 30%：圖表練習（第 2–5 週）、第 7 週起每週專題里程碑（框定建 repo、資料入庫、清理資料檔、敘事草稿、主圖原型、套版、整合核實）
+- 期末互動專題 45%：網頁作品、GitHub repo、資料來源附錄、核查紀錄與第 16 週發表
+- 方法學工具箱與反思 25%：任務卡、模板、檢查清單、個人資料日誌與迭代紀錄（模板／方法學手冊併入第 15 週收尾）
+- 不以程式碼撰寫能力評分；評量指揮 Agent、資料判斷、脈絡詮釋、選圖理由、核實與負責
+
+## 工具
+
+- Muse AI：Agent 平台，免費額度每週重置，課程任務以免費方案能完成為準
+- Vega-Lite：預設圖表語言，教學與期末同一套；第 2 週實作時五分鐘介紹 JSON schema，你只填 data、mark、encoding；ECharts／完整 Vega 例外核准在第 12 週選圖診所
+- GitHub Pages：預設靜態布署，專題正式布署／繳交為第 15、16 週；框架專題才用 Netlify／Vercel
+- Muse 空間：課堂即時預覽與驗收；GitHub Pages 連結是正式繳交。檔案預覽只顯示程式碼不算完成——圖要渲染、互動能操作、數字對得回資料
+
+## 本週實作：建立個人課程 repo
+
+1. 建立 GitHub 帳號與公開 repo，建議名稱 `ai-infographic-course`
+2. 只上傳教師提供的公版首頁 `index.html`，把姓名改成自己的；這時不要上傳每週作品，首頁也不要先加每週連結
+3. Settings → Pages 開啟 GitHub Pages（branch: main，資料夾: / root）
+4. 打開 Pages 連結確認首頁能看，把連結繳交給教師
+
+每週作品之後放進 `week02/`、`week03/`、`week04/`、`week05/` 等資料夾，首頁再加連結；作品還沒上傳前不要先加連結，會連到不存在的頁面。期末小組專題另建小組 repo，個人首頁只放專題連結與反思。
+
+## 公開 repo 紅線
+
+- 不放個人資料、原始訪談／問卷資料、密鑰
+- 不放沒有使用權利的圖片
+- 原始蒐集資料放學校 LMS／共享資料夾，repo 只放清理後、去識別化資料與來源附錄
+
+## 本週作業
+
+1. 個人課程 GitHub Pages 連結（首頁能打開）
+2. 建立 Muse 帳號
+3. 主題興趣清單：2–3 個有興趣的主題與初步資料來源
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var track=document.getElementById('track'), slides=track.children, total=slides.length, cur=0;
+  var counter=document.getElementById('counter'), bar=document.getElementById('progressBar');
+  var prev=document.getElementById('prevBtn'), next=document.getElementById('nextBtn');
+  var notesText=document.getElementById('notesText');
+
+  function go(i){
+    cur=Math.max(0,Math.min(total-1,i));
+    for(var j=0;j<total;j++) slides[j].classList.toggle('active',j===cur);
+    counter.textContent=(cur+1)+' / '+total;
+    bar.style.width=((cur+1)/total*100)+'%';
+    prev.disabled=cur===0; next.disabled=cur===total-1;
+    notesText.textContent=slides[cur].getAttribute('data-note')||'';
+  }
+  prev.addEventListener('click',function(){go(cur-1)});
+  next.addEventListener('click',function(){go(cur+1)});
+  document.addEventListener('keydown',function(e){
+    if(document.getElementById('handoutView').classList.contains('open'))return;
+    var t=e.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+    if(e.key===' '&&t&&t.tagName==='BUTTON')return;
+    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1)}
+    else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}
+    else if(e.key==='Home'){go(0)} else if(e.key==='End'){go(total-1)}
+    else if(e.key==='Escape'){document.getElementById('overview').classList.remove('open')}
+  });
+  var tx=null, vp=document.getElementById('viewport');
+  vp.addEventListener('touchstart',function(e){
+    if(e.target.closest&&e.target.closest('input')){tx=null;return}
+    tx=e.touches[0].clientX;
+  },{passive:true});
+  vp.addEventListener('touchend',function(e){
+    if(tx===null)return; var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48) go(cur+(dx<0?1:-1));
+  },{passive:true});
+
+  /* overview */
+  var ov=document.getElementById('overview'), grid=document.getElementById('ovGrid');
+  for(var i=0;i<total;i++)(function(i){
+    var b=document.createElement('button'); b.className='ov-card';
+    b.innerHTML='<span class="no">'+(i+1)+'</span><span class="t"></span>';
+    b.querySelector('.t').textContent=slides[i].getAttribute('data-title');
+    b.addEventListener('click',function(){ov.classList.remove('open');go(i)});
+    grid.appendChild(b);
+  })(i);
+  document.getElementById('overviewBtn').addEventListener('click',function(){ov.classList.add('open')});
+  document.getElementById('overviewClose').addEventListener('click',function(){ov.classList.remove('open')});
+
+  /* notes toggle */
+  var notesBtn=document.getElementById('notesBtn'), notes=document.getElementById('notes');
+  notesBtn.addEventListener('click',function(){
+    var open=notes.classList.toggle('open');
+    notesBtn.setAttribute('aria-pressed',open?'true':'false');
+  });
+
+  /* mode switch */
+  var modeDeck=document.getElementById('modeDeck'), modeHandout=document.getElementById('modeHandout');
+  function setMode(handout){
+    document.getElementById('deckView').style.display=handout?'none':'';
+    document.getElementById('handoutView').classList.toggle('open',handout);
+    modeDeck.setAttribute('aria-pressed',handout?'false':'true');
+    modeHandout.setAttribute('aria-pressed',handout?'true':'false');
+    notesBtn.style.display=handout?'none':'';
+    document.getElementById('overviewBtn').style.display=handout?'none':'';
+    window.scrollTo(0,0);
+  }
+  modeDeck.addEventListener('click',function(){setMode(false)});
+  modeHandout.addEventListener('click',function(){setMode(true)});
+
+  /* handout download / copy */
+  var md=document.getElementById('handoutMd').textContent.trim()+'\n';
+  document.getElementById('downloadMd').addEventListener('click',function(){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+    a.download='week01-handout.md'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  });
+  document.getElementById('copyMd').addEventListener('click',function(){
+    var msg=document.getElementById('copyMsg');
+    function done(){msg.textContent='已複製 ✓';setTimeout(function(){msg.textContent=''},2500)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(md).then(done,function(){msg.textContent='複製失敗，請用下載'})}
+    else msg.textContent='此瀏覽器不支援複製，請用下載';
+  });
+
+  /* generic pill-detail widget */
+  function widget(containerId,detailId,items,render){
+    var box=document.getElementById(containerId), detail=document.getElementById(detailId), btns=[];
+    items.forEach(function(it,i){
+      if(it.arrow){var s=document.createElement('span');s.className='arrow';s.textContent='→';box.appendChild(s);return}
+      var b=document.createElement('button'); b.innerHTML=it.label; b.setAttribute('aria-pressed',i===0?'true':'false');
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+        b.setAttribute('aria-pressed','true'); detail.innerHTML=render(it);
+      });
+      box.appendChild(b); btns.push(b);
+    });
+    detail.innerHTML=render(items.filter(function(x){return !x.arrow})[0]);
+  }
+
+  /* 16-week stages */
+  widget('stages','stageDetail',[
+    {label:'<span class="w">1</span><span class="n">基礎</span>',title:'第 1 週｜基礎',weeks:['課程介紹：內容、專題要求、評量與分組','建立個人課程 repo 與 GitHub Pages','產出：主題興趣清單、個人 Pages 連結']},
+    {label:'<span class="w">2–5</span><span class="n">圖表</span>',title:'第 2–5 週｜圖表類型（電影產業練習資料）',weeks:['第 2 週 視覺編碼與長條圖：比較與排序','第 3 週 趨勢與時間：折線、面積、坡度、熱圖','第 4 週 分布與關係：直方、箱形、散佈、氣泡','第 5 週組成與比例：圓餅好壞案例、Treemap、Marimekko、華夫圖、100% 堆疊長條','每週作品發佈到個人 GitHub Pages，附選圖理由']},
+    {label:'<span class="w">6</span><span class="n">方法</span>',title:'第 6 週｜方法',weeks:['F6 方法學正式講解','Muse Agent 工作流：角色、任務卡、人工核准點','產出：Agent 任務卡、第一個互動小頁']},
+    {label:'<span class="w">7–13</span><span class="n">專題實作</span>',title:'第 7–13 週｜專題實作',weeks:['第 7 週專題啟動：框定即建 repo、專題頁骨架','第 8 週官方資料：政府資料開放平臺 data.gov.tw、SEGIS','第 9 週社群意見：自蒐 Instagram／Threads 公開社群意見','第 10 週 資料清理','第 11 週 洞察敘事','第 12 週 地理、網絡與選圖診所（ECharts／完整 Vega 例外核准）','第 13 週 版面、色彩、手機與無障礙','自第 7 週起每週里程碑、每週更新 repo 與專題頁']},
+    {label:'<span class="w">14–15</span><span class="n">整合布署</span>',title:'第 14–15 週｜整合與正式布署',weeks:['第 14 週 互動整合與核實','第 15 週 正式布署，模板／方法學手冊併入收尾','正式布署／繳交為第 15、16 週']},
+    {label:'<span class="w">16</span><span class="n">發表</span>',title:'第 16 週｜期末專題發表',weeks:['第 16 週 期末專題發表','繳交：布署連結、GitHub repo、來源附錄、反思']}
+  ],function(it){
+    return '<h3>'+it.title+'</h3><ul>'+it.weeks.map(function(w){return '<li>'+w+'</li>'}).join('')+'</ul>';
+  });
+  document.querySelectorAll('#stages button').forEach(function(b){b.classList.add('stage-btn')});
+
+  /* F6 */
+  var f6items=[
+    {label:'Frame 框定',desc:'從人文社會議題出發，定義問題、讀者、脈絡與成功標準。',when:'第 7 週專題框定實作（框定即建 repo）'},
+    {label:'Fetch 蒐集',desc:'自行蒐集官方統計、開放資料、文本、影像、訪談或問卷資料，記錄來源與授權。',when:'第 8–9 週資料蒐集實作'},
+    {label:'Filter 清理',desc:'整理量化與質性資料，建立分類、編碼與可追溯的處理紀錄。',when:'第 10 週資料清理實作'},
+    {label:'Find 發現',desc:'結合統計趨勢與歷史、文化、制度脈絡，形成主結論與替代解釋。',when:'第 11 週洞察敘事實作'},
+    {label:'Form 成圖',desc:'設計視覺與互動編碼，製作可探索的互動網頁。',when:'第 12–15 週選圖、版面、整合、布署實作'},
+    {label:'Fact-check 核實',desc:'核對數字、來源、詮釋、影像權利、無障礙與讀者理解，迭代修正。',when:'第 14–15 週整合核實與正式布署前、第 16 週發表前'}
+  ];
+  var f6withArrows=[];
+  f6items.forEach(function(it,i){ if(i)f6withArrows.push({arrow:true}); f6withArrows.push(it); });
+  widget('f6','f6Detail',f6withArrows,function(it){
+    return '<h3>'+it.label+'</h3><p>'+it.desc+'</p><p class="when">'+it.when+'</p>';
+  });
+
+  /* assessment */
+  var assessData=[
+    {t:'階段成果 30%',d:'圖表練習（第 2–5 週）、第 7 週起每週專題里程碑（框定建 repo、資料入庫、清理資料檔、敘事草稿、主圖原型、套版、整合核實）——每週小步繳交，不到期末才一次爆發。'},
+    {t:'期末互動專題 45%',d:'網頁作品、GitHub repo、資料來源附錄、核查紀錄與第 16 週期末發表。數字要能回溯原始資料，選圖要有理由。'},
+    {t:'方法學工具箱與反思 25%',d:'任務卡、模板、檢查清單、個人資料日誌與迭代紀錄（模板／方法學手冊併入第 15 週收尾）——證明你如何指揮 Agent、判斷與修正。'}
+  ];
+  var assessDetail=document.getElementById('assessDetail');
+  function showAssess(i){
+    assessDetail.innerHTML='<h3 style="font-size:1.2rem">'+assessData[i].t+'</h3><p>'+assessData[i].d+'</p>'+
+      '<p>不以程式碼撰寫能力評分；評量指揮 Agent、資料判斷、脈絡詮釋、選圖理由、核實與負責。</p>';
+  }
+  document.querySelectorAll('#assess button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('#assess button').forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true'); showAssess(+b.getAttribute('data-i'));
+    });
+  });
+  showAssess(0);
+
+  /* repo steps */
+  widget('steps','stepDetail',[
+    {label:'1',title:'建立帳號與 repo',desc:'建立 GitHub 帳號與公開 repo，建議名稱 <code>ai-infographic-course</code>。'},
+    {label:'2',title:'上傳公版首頁',desc:'只上傳教師提供的公版首頁 <code>index.html</code>，把姓名改成自己的。這時不要上傳每週作品，首頁也不要先加每週連結——作品還不存在，連結會連到 404。'},
+    {label:'3',title:'開啟 GitHub Pages',desc:'到 repo 的 Settings → Pages 開啟 GitHub Pages（branch: main，資料夾: / root）。'},
+    {label:'4',title:'確認並繳交連結',desc:'打開 Pages 連結確認首頁能看，把連結繳交給教師。這就是你這學期的作品集首頁。'}
+  ],function(it){ return '<h3>步驟 '+it.label+'｜'+it.title+'</h3><p>'+it.desc+'</p>'; });
+
+  /* guess-then-reveal classroom game: guess a %, reveal actual, compare error */
+  function guessGame(boxId,questions,summaryTake){
+    var box=document.getElementById(boxId), idx=0, guesses=[];
+    function fmtDiff(d){return (Math.round(d*10)/10).toString()}
+    function dots(){
+      return questions.map(function(_,i){
+        return '<i class="'+(i<idx?'done':i===idx?'now':'')+'"></i>';
+      }).join('');
+    }
+    function renderQuestion(){
+      var q=questions[idx];
+      box.innerHTML=
+        '<div class="guess">'+
+          '<div class="guess-top"><span class="guess-progress">第 '+(idx+1)+' / '+questions.length+' 題</span>'+
+          '<span class="guess-dots" aria-hidden="true">'+dots()+'</span></div>'+
+          '<p class="guess-q"></p>'+
+          '<p class="guess-hint">先喊一個共識數字，再把滑桿拉到那裡——揭曉後看差多少。</p>'+
+          '<div class="guess-slider-row">'+
+            '<input type="range" min="0" max="100" step="1" value="50" aria-label="猜測百分比">'+
+            '<span class="guess-val">50%</span>'+
+          '</div>'+
+          '<div class="guess-scale"><span>0%</span><span>50%</span><span>100%</span></div>'+
+          '<div class="guess-actions"><button class="guess-btn reveal-btn">揭曉答案</button></div>'+
+          '<div class="guess-reveal" aria-live="polite" hidden>'+
+            '<div class="cmp-row"><span class="cmp-label">你們猜的</span>'+
+              '<span class="cmp-track"><span class="cmp-fill guess-fill"></span></span>'+
+              '<span class="cmp-num guess-num"></span></div>'+
+            '<div class="cmp-row"><span class="cmp-label">實際</span>'+
+              '<span class="cmp-track"><span class="cmp-fill actual-fill'+(q.color?' c-'+q.color:'')+'"></span></span>'+
+              '<span class="cmp-num actual-num"></span></div>'+
+            '<span class="diff-badge"></span>'+
+            '<p class="guess-def"></p><p class="guess-take"></p>'+
+            '<div class="guess-actions"><button class="guess-btn next-btn"></button></div>'+
+          '</div>'+
+        '</div>';
+      box.querySelector('.guess-q').textContent=q.q;
+      var slider=box.querySelector('input[type="range"]'),
+          val=box.querySelector('.guess-val'),
+          revealBtn=box.querySelector('.reveal-btn'),
+          reveal=box.querySelector('.guess-reveal'),
+          nextBtn=box.querySelector('.next-btn');
+      slider.addEventListener('input',function(){val.textContent=slider.value+'%'});
+      nextBtn.textContent=idx<questions.length-1?'下一題 →':'看總結 →';
+      revealBtn.addEventListener('click',function(){
+        var guess=+slider.value, diff=guess-q.actual, ad=Math.abs(diff);
+        guesses[idx]=guess;
+        slider.disabled=true; revealBtn.hidden=true; reveal.hidden=false;
+        box.querySelector('.guess-num').textContent=guess+'%';
+        box.querySelector('.actual-num').textContent=q.valueText;
+        box.querySelector('.guess-def').textContent=q.def;
+        box.querySelector('.guess-take').textContent=q.take;
+        var verdict=ad<=0.5?'幾乎命中！':ad<=5?'很接近！':ad<=15?'還算接近':ad<=30?'落差不小':'和實際差很多';
+        var dir=ad<=0.5?'':(diff>0?'——高估了 ':'——低估了 ')+fmtDiff(ad)+' 個百分點';
+        box.querySelector('.diff-badge').textContent=verdict+dir;
+        requestAnimationFrame(function(){
+          box.querySelector('.guess-fill').style.width=guess+'%';
+          box.querySelector('.actual-fill').style.width=q.actual+'%';
+        });
+        nextBtn.focus();
+      });
+      nextBtn.addEventListener('click',function(){
+        idx++;
+        if(idx<questions.length)renderQuestion(); else renderSummary();
+      });
+    }
+    function renderSummary(){
+      var totalErr=0;
+      var rows=questions.map(function(q,i){
+        var ad=Math.abs(guesses[i]-q.actual); totalErr+=ad;
+        return '<div class="sum-row"><div class="sum-head">'+
+          '<span class="sum-label"></span>'+
+          '<span class="sum-nums">實際 <b>'+q.valueText+'</b> · 你們猜 '+guesses[i]+'%（差 '+fmtDiff(ad)+' 個百分點）</span></div>'+
+          '<span class="sum-track"><span class="sum-fill'+(q.color?' c-'+q.color:'')+'" style="width:'+q.actual+'%"></span>'+
+          '<span class="sum-marker" style="left:'+guesses[i]+'%"></span></span></div>';
+      }).join('');
+      box.innerHTML=
+        '<div class="guess">'+
+          '<div class="guess-top"><span class="guess-progress">總結</span>'+
+          '<span class="guess-dots" aria-hidden="true">'+questions.map(function(){return '<i class="done"></i>'}).join('')+'</span></div>'+
+          rows+
+          '<p class="sum-legend">長條 = 實際比例，金色刻度 = 你們的猜測。</p>'+
+          '<p class="sum-avg">平均誤差 <b>'+fmtDiff(totalErr/questions.length)+' 個百分點</b></p>'+
+          '<p class="guess-take"></p>'+
+          '<div class="guess-actions"><button class="guess-btn ghost replay-btn">重新猜一次</button></div>'+
+        '</div>';
+      var labels=box.querySelectorAll('.sum-label');
+      questions.forEach(function(q,i){labels[i].textContent=q.label});
+      box.querySelector('.guess-take').textContent=summaryTake;
+      box.querySelector('.replay-btn').addEventListener('click',function(){
+        idx=0; guesses=[]; renderQuestion();
+      });
+    }
+    renderQuestion();
+  }
+
+  guessGame('agentGame',[
+    {q:'全球有多少比例的組織，至少有一個部門已常規使用 AI？',
+     label:'至少一個部門常規使用 AI',actual:88,valueText:'88%',
+     def:'定義：受訪者表示所屬組織至少在一個業務部門「常規使用」AI；前一年同一調查為 78%。注意問法與前一年略有不同（常規使用 vs 採用），跨年比較要保留。',
+     take:'AI 已經不是新鮮事，而是多數組織的日常工具。'},
+    {q:'有多少比例的組織，至少已開始試驗 AI Agent？',
+     label:'至少在試驗 AI Agent',actual:62,valueText:'62%',color:'gold',
+     def:'定義：組織至少已開始試驗 AI Agent——能規劃並執行多步驟工作流程的系統。62% 由「試驗中 39%」加「擴大布署中 23%」組成。',
+     take:'試的人很多，但「試驗」不等於「用好」。'},
+    {q:'有多少比例的組織，已在某處擴大布署 Agent？',
+     label:'已在某處擴大布署 Agent',actual:23,valueText:'23%',color:'verm',
+     def:'定義：組織正在企業內某處擴大 Agent 的布署與採用（至少一個部門）。這是從試驗跨到規模化的門檻。',
+     take:'落差在這裡：62% 在試，只有 23% 真正擴大使用。'}
+  ],'88% → 62% → 23%：用 AI 的人很多，把 Agent 用好的人還很少。會指揮 Agent、驗收產出，正是稀缺的那一端——這門課練的就是這件事。');
+
+
+  /* forest plot: Elaldı & Çifçi (2021) meta-analysis, 12 studies.
+     Per-study CIs back-calculated from the paper's appendix (g + group sizes). */
+  var forestStudies=[
+    {name:'Özel (2019)',g:-0.142,lo:-0.676,hi:0.392,n1:27,n2:27,subject:'科學',grade:'中學',weeks:'2 週',type:'碩士論文',
+     extra:'12 項研究中唯一效果為負。',
+     take:'方向相反、信賴區間又跨過 0——證據不是一面倒，只看平均數會把這一點藏起來。'},
+    {name:'Caka (2018)',g:0.297,lo:-0.133,hi:0.727,n1:42,n2:42,subject:'資訊科技',grade:'大學',weeks:'4 週',type:'博士論文'},
+    {name:'Kokoz (2019)',g:0.548,lo:0.184,hi:0.912,n1:60,n2:60,subject:'地理',grade:'高中',weeks:'4 週',type:'碩士論文'},
+    {name:'Yıldırım (2018)',g:0.665,lo:0.028,hi:1.302,n1:20,n2:20,subject:'社會科學',grade:'中學',weeks:'6 週',type:'碩士論文'},
+    {name:'Çifçi (2016)',g:0.752,lo:0.370,hi:1.134,n1:56,n2:57,subject:'地理',grade:'高中',weeks:'6 週',type:'期刊論文',
+     extra:'實際分數：後測資訊圖表組 71.57 分、對照組 62.31 分，差 9.26 分（前測起點接近）。',
+     take:'這才是能跟同學講的實際數字：效果約 0.75 個標準差，大，但不離譜。'},
+    {name:'Nwosu Ebere & Awotua-Efebo (2017)',short:'Nwosu Ebere 等人 (2017)',g:0.815,lo:0.259,hi:1.371,n1:26,n2:28,subject:'資訊科技',grade:'大學',weeks:'未註明',type:'期刊論文'},
+    {name:'Karasu (2019)',g:0.828,lo:0.435,hi:1.221,n1:60,n2:49,subject:'科學',grade:'中學',weeks:'2 週',type:'碩士論文'},
+    {name:'Alshehri & Ebaid (2016)',short:'Alshehri 等人 (2016)',g:0.855,lo:0.130,hi:1.580,n1:15,n2:17,subject:'數學',grade:'小學',weeks:'未註明',type:'期刊論文'},
+    {name:'Yeşiltaş & Cevher (2018)',g:1.035,lo:0.390,hi:1.680,n1:22,n2:20,subject:'社會科學',grade:'中學',weeks:'4 週',type:'期刊論文',
+     take:'總樣本只有 42 人、單班規模，效果卻超過 1——小樣本研究的估計容易偏大且不穩定。'},
+    {name:'Alrwere (2017)',g:2.300,lo:1.907,hi:2.693,n1:83,n2:82,subject:'語言（ELT）',grade:'大學',weeks:'未註明',type:'期刊論文'},
+    {name:'Doğru (2019)',g:3.226,lo:2.704,hi:3.748,n1:65,n2:65,subject:'地理',grade:'中學',weeks:'5 週',type:'碩士論文',
+     take:'第二大的效果同樣偏高；若再剔除這一項，整體平均約降到 0.80。'},
+    {name:'Yılmaz, Yaz & Yüzbaşıoğlu (2019)',short:'Yılmaz 等人 (2019)',g:10.757,lo:9.030,hi:12.480,n1:40,n2:40,subject:'科學（基本機械單元）',grade:'中學',weeks:'8 週',type:'期刊論文',outlier:true,
+     extra:'兩組平均差近 11 個標準差，等於對照組最高分還低於實驗組最低分，教育介入研究中幾乎不可能，高度懷疑統計擷取或計算錯誤；論文未查核、也未做敏感性分析。',
+     take:'切換「完整尺度」看它如何壓縮其他 11 項；切換底部菱形，看它如何拉高平均。'}
+  ];
+  var forestState={full:false,excl:false};
+  function renderForest(){
+    var box=document.getElementById('forestChart'), detail=document.getElementById('forestDetail');
+    box.innerHTML='';
+    function pct(v){var d=forestState.full?[-1,13]:[-1,4];return (v-d[0])/(d[1]-d[0])*100}
+
+    var sub=document.createElement('p'); sub.className='forest-sub';
+    sub.textContent='Elaldı & Çifçi（2021）後設分析的 12 項課堂實驗：11 項為正、1 項為負，中位效果約 0.8 個標準差。點任一研究看細節；切換尺度與菱形，看離群值如何影響結論。';
+    box.appendChild(sub);
+
+    var controls=document.createElement('div'); controls.className='forest-controls';
+    function seg(label,options,get,set){
+      var wrap=document.createElement('div'); wrap.className='ctl';
+      var lab=document.createElement('span'); lab.textContent=label; wrap.appendChild(lab);
+      var s=document.createElement('div'); s.className='seg'; s.setAttribute('role','group'); s.setAttribute('aria-label',label);
+      var btns=[];
+      options.forEach(function(o){
+        var b=document.createElement('button'); b.textContent=o.text;
+        b.setAttribute('aria-pressed',get()===o.value?'true':'false');
+        b.addEventListener('click',function(){
+          btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+          b.setAttribute('aria-pressed','true'); set(o.value);
+        });
+        s.appendChild(b); btns.push(b);
+      });
+      wrap.appendChild(s); controls.appendChild(wrap);
+    }
+    box.appendChild(controls);
+
+    var forest=document.createElement('div'); forest.className='forest';
+    forest.setAttribute('role','group'); forest.setAttribute('aria-label','12 項研究效果量森林圖');
+    box.appendChild(forest);
+    var legend=document.createElement('p'); legend.className='forest-legend';
+    legend.textContent='實線 0 = 無差異；淡色虛線 0.2／0.5／0.8 是 Cohen（1988）的慣例刻度，不是對照數據；點大小 = 總樣本數；橫線 = 95% 信賴區間（依論文附錄的 g 與人數回推近似）。';
+    box.appendChild(legend);
+
+    var rowBtns=[], rowEls=[];
+    function showDetail(title,def,take){
+      detail.innerHTML='<h3></h3><p class="def"></p><p class="take"></p>';
+      detail.querySelector('h3').textContent=title;
+      detail.querySelector('.def').textContent=def;
+      detail.querySelector('.take').textContent=take;
+    }
+    function pressOnly(btn){
+      rowBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      diamondBtn.setAttribute('aria-pressed','false');
+      btn.setAttribute('aria-pressed','true');
+    }
+    forestStudies.forEach(function(s){
+      var b=document.createElement('button');
+      b.className='f-row'+(s.outlier?' outlier':'');
+      b.setAttribute('aria-pressed','false');
+      b.innerHTML='<span class="f-label"></span><span class="f-plot"><span class="f-ci"></span><span class="f-point"></span><span class="f-arrow" style="display:none">超出座標 →</span></span><span class="f-val"></span>';
+      var lab=b.querySelector('.f-label');
+      lab.textContent=s.short||s.name; lab.title=s.name;
+      b.querySelector('.f-val').textContent=s.g.toFixed(3);
+      var d=Math.round(8+Math.sqrt(s.n1+s.n2)/Math.sqrt(165)*10);
+      var pt=b.querySelector('.f-point'); pt.style.width=d+'px'; pt.style.height=d+'px';
+      b.addEventListener('click',function(){
+        pressOnly(b);
+        var crosses=s.lo<0&&s.hi>0;
+        showDetail(s.name+'：g = '+s.g.toFixed(3),
+          s.subject+' · '+s.grade+' · '+s.weeks+' · '+s.type+'；實驗組 '+s.n1+' 人、對照組 '+s.n2+' 人。95% CI '+s.lo.toFixed(2)+' 至 '+s.hi.toFixed(2)+'（回推近似）。'+(s.extra?' '+s.extra:''),
+          s.take||(crosses?'信賴區間跨過 0：這項研究單獨看，無法排除「沒有效果」。'
+                         :'信賴區間未跨 0，但單一研究的估計仍不穩定，要跟其他研究一起看。'));
+      });
+      forest.appendChild(b); rowBtns.push(b);
+      rowEls.push({s:s,ci:b.querySelector('.f-ci'),pt:pt,arrow:b.querySelector('.f-arrow')});
+    });
+
+    var diamondBtn=document.createElement('button');
+    diamondBtn.className='f-row f-diamond-row'; diamondBtn.setAttribute('aria-pressed','false');
+    diamondBtn.innerHTML='<span class="f-label"></span><span class="f-plot"><span class="f-diamond"></span></span><span class="f-val"></span>';
+    forest.appendChild(diamondBtn);
+    var diamondEl=diamondBtn.querySelector('.f-diamond');
+    function diamondData(){
+      return forestState.excl
+        ?{label:'整體（剔除離群值）',g:1.018,lo:0.46,hi:1.57,
+          title:'整體效果（剔除離群值重算）：g ≈ 1.018',
+          def:'依論文附錄數據以隨機效果模型重算，剔除 Yılmaz 等人（2019）後 g ≈ 1.018，95% CI 0.46 至 1.57；12 項研究的中位數約 0.82。',
+          take:'方向仍為正，但幅度從 1.60 降到約 1.02——結論要連同不確定性一起報告。'}
+        :{label:'整體（論文報告）',g:1.599,lo:0.868,hi:2.330,
+          title:'整體效果（論文報告）：g = 1.599',
+          def:'論文隨機效果模型：g = 1.599，95% CI 0.868 至 2.330。異質性 I² = 96.0%：12 項研究彼此差異極大，這個平均描述的是一個分散分布的中心，不是任何一間教室可預期的效果。',
+          take:'這個平均被 g = 10.757 的離群值拉高——切換到「剔除離群值」看看差多少。'};
+    }
+    function showDiamond(){
+      var d=diamondData(); pressOnly(diamondBtn); showDetail(d.title,d.def,d.take);
+    }
+    diamondBtn.addEventListener('click',showDiamond);
+
+    var axis=document.createElement('div'); axis.className='f-axis';
+    axis.innerHTML='<span></span><span class="ticks"></span><span></span>';
+    forest.appendChild(axis);
+    var axisTitle=document.createElement('div'); axisTitle.className='f-axis';
+    axisTitle.innerHTML='<span></span><span class="f-axis-title">Hedges\' g（資訊圖表組 − 對照組，單位：標準差）</span><span></span>';
+    forest.appendChild(axisTitle);
+    var ticksEl=axis.querySelector('.ticks');
+
+    function layout(){
+      var layers=[],sizes=[],pos=[];
+      function line(v,color,w,dash){
+        var p=pct(v); if(p<0||p>100)return;
+        layers.push(dash?('repeating-linear-gradient(to bottom,'+color+' 0 4px,transparent 4px 8px)')
+                        :('linear-gradient('+color+','+color+')'));
+        sizes.push(w+'px 100%'); pos.push(p+'% 0');
+      }
+      [0.2,0.5,0.8].forEach(function(v){line(v,'color-mix(in srgb, var(--gold) 60%, transparent)',1,true)});
+      line(0,'var(--muted)',2,false);
+      forest.style.setProperty('--grid-img',layers.join(','));
+      forest.style.setProperty('--grid-size',sizes.join(','));
+      forest.style.setProperty('--grid-pos',pos.join(','));
+
+      rowEls.forEach(function(r){
+        var off=r.s.outlier&&!forestState.full;
+        r.arrow.style.display=off?'':'none';
+        r.ci.style.display=off?'none':'';
+        r.pt.style.display=off?'none':'';
+        if(!off){
+          r.ci.style.left=pct(r.s.lo)+'%';
+          r.ci.style.width=(pct(r.s.hi)-pct(r.s.lo))+'%';
+          r.pt.style.left=pct(r.s.g)+'%';
+        }
+      });
+      var d=diamondData();
+      diamondBtn.querySelector('.f-label').textContent=d.label;
+      diamondBtn.querySelector('.f-val').textContent=d.g.toFixed(3);
+      diamondEl.style.left=pct(d.lo)+'%';
+      diamondEl.style.width=(pct(d.hi)-pct(d.lo))+'%';
+
+      ticksEl.innerHTML='';
+      (forestState.full?[0,2,4,6,8,10,12]:[-1,0,1,2,3,4]).forEach(function(v){
+        var t=document.createElement('span'); t.className='tick';
+        t.style.left=pct(v)+'%'; t.textContent=v; ticksEl.appendChild(t);
+      });
+    }
+    seg('座標尺度',[{text:'聚焦 −1 至 4',value:false},{text:'完整 −1 至 13',value:true}],
+      function(){return forestState.full},
+      function(v){forestState.full=v;layout()});
+    seg('整體菱形',[{text:'論文值 1.599',value:false},{text:'剔除離群值 1.018',value:true}],
+      function(){return forestState.excl},
+      function(v){forestState.excl=v;layout();showDiamond()});
+    layout();
+    rowBtns[4].click(); /* default: Çifçi (2016) example with actual scores */
+  }
+
+  var whySets=[
+    {tab:'職場技能',src:'來源：World Economic Forum《Future of Jobs Report 2025》（2025 年 1 月）。逾 1,000 家雇主、涵蓋 55 個經濟體與 1,400 萬名勞工的預期調查——是雇主預測，不是已發生的事實。',
+     url:'https://www.weforum.org/publications/the-future-of-jobs-report-2025/',urlText:'原始報告 ↗',
+     summary:'雇主預期 AI 改變企業、技能快速轉變，但最看重的仍是分析思考——技術技能漲最快，判斷能力不可替代，這門課兩者一起練。',
+     questions:[
+      {q:'多少比例的雇主預期，AI 與資訊處理將在 2030 年前改變企業？',
+       label:'雇主預期 AI 將改變企業',actual:86,valueText:'86%',
+       def:'這是所有技術中，雇主預期影響最大的趨勢。注意：這是雇主的預測，不是已發生的事實。',
+       take:'你畢業進入的職場，幾乎確定要跟 AI 一起工作。'},
+      {q:'現有技能組合中，多少比例預期在 2025–2030 年轉變或過時？',
+       label:'技能預期轉變或過時',actual:39,valueText:'39%',color:'verm',
+       def:'WEF 稱為「技能不穩定度」；2023 年版為 44%、2020 年版為 57%，預期值本身也會隨調查波動。',
+       take:'重點不是學一個永遠不變的工具，而是學可遷移的判斷方法。'},
+      {q:'多少比例的雇主，視「分析思考」為核心技能？',
+       label:'雇主視分析思考為核心技能',actual:70,valueText:'約 70%',color:'teal',
+       def:'約七成雇主認為分析思考是 2025 年最受重視的核心技能；成長最快的技能則是「AI 與大數據」。',
+       take:'技術技能漲最快，但分析思考仍是雇主最看重的核心。'}
+     ]},
+    {tab:'台灣學生',src:'來源：兒福聯盟《2025 年台灣兒少網路安全調查》，2025 年 5 月 27 日至 6 月 30 日網路問卷，國中與高中職學生有效問卷 6,122 份。',
+     url:'https://www.children.org.tw/news/news_detail/3397',urlText:'原始調查 ↗',
+     summary:'62.5% 每週用、20.9% 天天用，卻只有 39.4% 經常查證：工具普及了，判斷還沒——這正是本課 Fact-check 核實步驟要補的落差。',
+     questions:[
+      {q:'台灣國高中生中，多少比例至少每週使用一次生成式 AI？',
+       label:'至少每週使用一次生成式 AI',actual:62.5,valueText:'62.5%',
+       def:'主要用途：查找資料 75.5%、輔助作業或報告 49.7%、翻譯 48.2%（可複選）。',
+       take:'AI 已是台灣學生日常——問題不在用不用，而在怎麼用。'},
+      {q:'多少比例至少每天使用一次（高頻使用者）？',
+       label:'至少每天使用一次',actual:20.9,valueText:'20.9%',color:'gold',
+       def:'每五位學生就有一位天天用生成式 AI。',
+       take:'高頻使用若沒有查證習慣，錯誤也會被高頻放大。'},
+      {q:'多少比例經常或總是查證 AI 資訊真偽？',
+       label:'經常或總是查證 AI 資訊',actual:39.4,valueText:'39.4%',color:'verm',
+       def:'換句話說，約六成學生從未或鮮少查證 AI 給的資訊。',
+       take:'這就是本課 Fact-check 核實步驟要補的落差。'}
+     ]}
+  ];
+  var whyTabs=document.getElementById('whyTabs'), whySrc=document.getElementById('whySrc'), tabBtns=[];
+  whySets.forEach(function(s,i){
+    var b=document.createElement('button'); b.textContent=s.tab;
+    b.setAttribute('aria-pressed',i===0?'true':'false');
+    b.addEventListener('click',function(){
+      tabBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      guessGame('whyGame',s.questions,s.summary);
+      whySrc.textContent=s.src+' ';
+      var a=document.createElement('a'); a.href=s.url; a.target='_blank'; a.rel='noopener'; a.textContent=s.urlText;
+      whySrc.appendChild(a);
+    });
+    whyTabs.appendChild(b); tabBtns.push(b);
+  });
+  tabBtns[0].click();
+  renderForest();
+
+  go(0);
+})();
+</script>
+</body>
+</html>
